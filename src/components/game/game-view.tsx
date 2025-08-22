@@ -61,7 +61,8 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
       dispatch({ type: "SET_NEXT_CRASH_POINT", payload: prediction.crashPoint });
     } catch (error) {
       console.error("AI prediction failed, will use fallback for next game", error);
-      dispatch({ type: "SET_NEXT_CRASH_POINT", payload: null });
+      // We don't set nextCrashPoint to null here, so it retries with the same logic.
+      // A fallback will be generated in the game loop if it's still null.
     } finally {
         isFetchingPrediction.current = false;
     }
@@ -71,10 +72,19 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
   useEffect(() => {
     let timer: NodeJS.Timeout;
 
+    if (state.gameState === "IDLE") {
+      // Pre-fetch the AI prediction for the next game when idle.
+      if (!state.nextCrashPoint && !isFetchingPrediction.current) {
+        fetchNextCrashPoint();
+      }
+    }
+
     if (state.gameState === "WAITING") {
       if (state.countdown <= 0.1) {
+        // Start game immediately with predicted point or a random fallback.
         const crashPoint = state.nextCrashPoint ?? parseFloat((Math.random() * 9 + 1.1).toFixed(2));
         dispatch({ type: "START_GAME", payload: { crashPoint } });
+        // Clear the used crash point and start fetching the next one.
         dispatch({ type: "SET_NEXT_CRASH_POINT", payload: null });
         fetchNextCrashPoint();
       } else {
@@ -93,7 +103,7 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
         const currentState = stateRef.current;
         dispatch({ type: "UPDATE_MULTIPLIER", payload: newMultiplier });
 
-        if (currentState.hasBet && newMultiplier >= currentState.autoWithdraw) {
+        if (currentState.hasBet && currentState.autoWithdraw > 1 && newMultiplier >= currentState.autoWithdraw) {
             handleCashOut();
         }
 
@@ -115,12 +125,6 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
 
     if (state.gameState === "CRASHED") {
       timer = setTimeout(() => dispatch({ type: "RESET" }), 3000);
-    }
-    
-    if(state.gameState === "IDLE") {
-        if(state.history.length > 0 && !state.nextCrashPoint && !isFetchingPrediction.current){
-             fetchNextCrashPoint();
-        }
     }
 
     return () => {
