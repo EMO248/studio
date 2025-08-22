@@ -147,7 +147,7 @@ export default function Home() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-900 text-gray-100 font-sans">
+    <div className="flex flex-col flex-1 h-full">
       <Header balance={state.balance} onDeposit={handleDeposit} onWithdraw={handleWithdraw} />
       <main className="flex-1 container mx-auto py-8 px-4">
         <GameView state={state} dispatch={dispatch} toast={toast} />
