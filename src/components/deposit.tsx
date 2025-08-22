@@ -27,6 +27,8 @@ interface DepositDialogProps {
 
 export function DepositDialog({ onDeposit, depositMethods }: DepositDialogProps) {
   const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState<number | string>(10);
+  const [currentMethod, setCurrentMethod] = useState<PaymentMethod | null>(depositMethods.length > 0 ? depositMethods[0] : null);
   const { toast } = useToast();
 
   const cryptoCurrencies = depositMethods.filter(m => m.group === 'crypto');
@@ -40,14 +42,28 @@ export function DepositDialog({ onDeposit, depositMethods }: DepositDialogProps)
     });
   };
 
-  // This simulates a successful deposit for the demo.
-  // In a real app, this would be triggered by a webhook from a payment processor.
-  const handleSimulateDeposit = (method: string) => {
-    const randomAmount = Math.floor(Math.random() * (500 - 50 + 1)) + 50;
-    onDeposit(randomAmount, method);
-    setOpen(false);
+  const handleDepositRequest = () => {
+      const depositAmount = parseFloat(amount as string);
+      if (isNaN(depositAmount) || depositAmount <= 0) {
+          toast({ title: "Error", description: "Please enter a valid deposit amount.", variant: "destructive" });
+          return;
+      }
+      if (!currentMethod) {
+          toast({ title: "Error", description: "Please select a deposit method.", variant: "destructive" });
+          return;
+      }
+      onDeposit(depositAmount, currentMethod.name);
+      setOpen(false);
+      setAmount(10);
+  };
+  
+  const handleTabChange = (name: string) => {
+    const newMethod = depositMethods.find(m => m.name === name);
+    if(newMethod) {
+        setCurrentMethod(newMethod);
+    }
   }
-
+  
   const renderCryptoContent = (currency: PaymentMethod) => (
     <div className="space-y-4 text-center">
         <div className="mx-auto" data-ai-hint="qr code">
@@ -63,11 +79,14 @@ export function DepositDialog({ onDeposit, depositMethods }: DepositDialogProps)
             </div>
         </div>
         <div className="text-xs text-muted-foreground space-y-1">
-            <p>Minimum Deposit: 1 USDT</p>
-            <p>Maximum Deposit: No limit</p>
-            <p>Please send only {currency.name} to this address.</p>
+            <p>Send only {currency.name} to this address.</p>
+            <p>Your account will be credited after confirmation.</p>
         </div>
-        <Button onClick={() => handleSimulateDeposit(currency.name)}>Simulate Successful Deposit</Button>
+        <div>
+            <Label htmlFor="deposit-amount">Amount</Label>
+            <Input id="deposit-amount" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Enter amount" />
+        </div>
+        <Button onClick={handleDepositRequest}>I have sent the payment</Button>
     </div>
   );
 
@@ -81,11 +100,14 @@ export function DepositDialog({ onDeposit, depositMethods }: DepositDialogProps)
             <p className="font-mono text-lg">{currency.address}</p>
         </div>
         <div className="text-xs text-muted-foreground space-y-1">
-            <p>Minimum Deposit: 1 USDT</p>
-            <p>Maximum Deposit: No limit</p>
             <p>Please contact support after making a deposit.</p>
+            <p>Your account will be credited after confirmation.</p>
         </div>
-        <Button onClick={() => handleSimulateDeposit(currency.name)}>Simulate Successful Deposit</Button>
+         <div>
+            <Label htmlFor="deposit-amount-other">Amount</Label>
+            <Input id="deposit-amount-other" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Enter amount" />
+        </div>
+        <Button onClick={handleDepositRequest}>I have sent the payment</Button>
     </div>
   );
 
@@ -96,7 +118,7 @@ export function DepositDialog({ onDeposit, depositMethods }: DepositDialogProps)
     const otherCrypto = cryptoCurrencies.filter(c => !c.name.startsWith('USDT'));
     return (
         <>
-            <Tabs defaultValue={usdtCurrencies[0]?.name} className="w-full">
+            <Tabs defaultValue={usdtCurrencies[0]?.name} className="w-full" onValueChange={handleTabChange}>
                 <TabsList className="grid w-full grid-cols-4">
                     {usdtCurrencies.slice(0, 3).map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name.replace('USDT ', '')}</TabsTrigger>)}
                     {otherCrypto.length > 0 && <TabsTrigger value="OtherCrypto" className="text-xs px-1">More</TabsTrigger>}
@@ -108,7 +130,7 @@ export function DepositDialog({ onDeposit, depositMethods }: DepositDialogProps)
                 ))}
                 {otherCrypto.length > 0 && 
                     <TabsContent value="OtherCrypto" className="mt-4">
-                        <Tabs defaultValue={otherCrypto[0]?.name} className="w-full">
+                        <Tabs defaultValue={otherCrypto[0]?.name} className="w-full" onValueChange={handleTabChange}>
                             <TabsList className={`grid w-full grid-cols-${Math.min(otherCrypto.length, 4)}`}>
                                 {otherCrypto.map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
                             </TabsList>
@@ -138,7 +160,7 @@ export function DepositDialog({ onDeposit, depositMethods }: DepositDialogProps)
         <DialogHeader>
           <DialogTitle>Deposit</DialogTitle>
           <DialogDescription>
-            Select a currency and send funds to the address below. The button simulates a successful deposit for this demo.
+            Select a currency and send funds. Click the button below once payment is sent to create a deposit request.
           </DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="crypto" className="w-full">
@@ -151,7 +173,7 @@ export function DepositDialog({ onDeposit, depositMethods }: DepositDialogProps)
             </TabsContent>
             <TabsContent value="other">
                {otherCurrencies.length > 0 && (
-                <Tabs defaultValue={otherCurrencies[0].name} className="w-full">
+                <Tabs defaultValue={otherCurrencies[0].name} className="w-full" onValueChange={handleTabChange}>
                     <TabsList className={`grid w-full grid-cols-${Math.min(otherCurrencies.length, 3)}`}>
                       {otherCurrencies.map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
                     </TabsList>

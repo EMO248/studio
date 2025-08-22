@@ -181,20 +181,21 @@ export function gameReducer(state: State, action: Action): State {
       };
     case "TICK_COUNTDOWN":
        return { ...state, countdown: state.countdown - 0.1 };
-    case "DEPOSIT":
+    case "DEPOSIT": {
         const newDeposit: UserTransaction = {
             id: state.transactions.length + 1,
             type: 'Deposit',
             amount: action.payload.amount,
             method: action.payload.method,
             date: new Date(),
-            status: state.autoApproveDeposits ? 'Completed' : 'Pending'
+            status: 'Pending' // Always pending for manual approval
         };
-      return { 
-          ...state, 
-          balance: state.autoApproveDeposits ? state.balance + action.payload.amount : state.balance, 
-          transactions: [newDeposit, ...state.transactions] 
-      };
+        // Balance is only updated on admin approval now, so we only add the transaction record.
+        return {
+            ...state,
+            transactions: [newDeposit, ...state.transactions]
+        };
+    }
     case "WITHDRAW":
       if (state.balance < action.payload.amount) return state;
        const newWithdrawal: UserTransaction = {
@@ -256,17 +257,10 @@ export default function Home() {
 
   const handleDeposit = (amount: number, method: string) => {
     dispatch({ type: 'DEPOSIT', payload: { amount, method } });
-    if (state.autoApproveDeposits) {
-        toast({
-            title: "Deposit Successful",
-            description: `Your balance has been updated with ${amount.toFixed(2)}.`,
-        });
-    } else {
-        toast({
-            title: "Deposit Request Submitted",
-            description: `Your request to deposit ${amount.toFixed(2)} is now pending approval.`,
-        });
-    }
+    toast({
+        title: "Deposit Request Submitted",
+        description: `Your request to deposit ${amount.toFixed(2)} is now pending. Your balance will be updated after admin approval.`,
+    });
   }
 
   const handleWithdraw = (amount: number, method: string) => {

@@ -15,7 +15,7 @@ import { Users, Wallet, DollarSign, CheckCircle, XCircle, Clock, ArrowUpCircle, 
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 
-type WithdrawalStatus = "Pending" | "Approved" | "Rejected";
+type RequestStatus = "Pending" | "Approved" | "Rejected";
 
 type Withdrawal = {
   id: number;
@@ -24,7 +24,16 @@ type Withdrawal = {
   address: string;
   method: string;
   date: Date;
-  status: WithdrawalStatus;
+  status: RequestStatus;
+};
+
+type DepositRequest = {
+  id: number;
+  user: string;
+  amount: number;
+  method: string;
+  date: Date;
+  status: RequestStatus;
 };
 
 const initialWithdrawals: Withdrawal[] = [
@@ -33,6 +42,13 @@ const initialWithdrawals: Withdrawal[] = [
     { id: 3, user: 'user-789', amount: 100, address: 'bc1q...', method: 'BTC', date: new Date(Date.now() - 172800000), status: 'Rejected' },
     { id: 4, user: 'user-abc', amount: 15, address: 'UID: 12345', method: 'Binance UID', date: new Date(), status: 'Pending' },
 ];
+
+const initialDepositRequests: DepositRequest[] = [
+    { id: 1, user: 'user-123', amount: 100, method: 'USDT (TRC20)', date: new Date(), status: 'Pending' },
+    { id: 2, user: 'user-456', amount: 200, method: 'BTC', date: new Date(Date.now() - 86400000), status: 'Approved' },
+    { id: 3, user: 'user-789', amount: 50, method: 'Nagad', date: new Date(Date.now() - 172800000), status: 'Rejected' },
+];
+
 
 type TransactionType = "Deposit" | "Withdrawal";
 
@@ -63,6 +79,7 @@ export default function AdminPage() {
   const { toast } = useToast();
   const [manualCrashPoint, setManualCrashPoint] = useState<number | string>("");
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>(initialWithdrawals);
+  const [depositRequests, setDepositRequests] = useState<DepositRequest[]>(initialDepositRequests);
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
   const [commissionRate, setCommissionRate] = useState<number | string>(state.referralCommissionRate);
   const [minWithdrawal, setMinWithdrawal] = useState<number | string>(state.minWithdrawal);
@@ -132,15 +149,32 @@ export default function AdminPage() {
   };
 
 
-  const handleWithdrawalAction = (id: number, status: WithdrawalStatus) => {
+  const handleWithdrawalAction = (id: number, status: RequestStatus) => {
     setWithdrawals(withdrawals.map(w => w.id === id ? { ...w, status } : w));
     toast({
         title: `Request ${status}`,
         description: `Withdrawal request #${id} has been ${status.toLowerCase()}.`
     })
   };
+
+    const handleDepositAction = (id: number, status: RequestStatus) => {
+        setDepositRequests(depositRequests.map(d => d.id === id ? { ...d, status } : d));
+        const deposit = depositRequests.find(d => d.id === id);
+        if (status === 'Approved' && deposit) {
+             // In a real app, you would dispatch an action to add funds to the user's balance
+            toast({
+                title: `Request Approved`,
+                description: `Deposit request #${id} has been approved for $${deposit.amount}.`
+            })
+        } else {
+            toast({
+                title: `Request ${status}`,
+                description: `Deposit request #${id} has been ${status.toLowerCase()}.`
+            })
+        }
+    };
   
-  const getStatusVariant = (status: TransactionStatus | WithdrawalStatus) => {
+  const getStatusVariant = (status: TransactionStatus | RequestStatus) => {
     switch (status) {
         case 'Completed':
         case 'Approved':
@@ -541,6 +575,60 @@ export default function AdminPage() {
 
        <Card>
         <CardHeader>
+          <CardTitle>Deposit Requests</CardTitle>
+          <CardDescription>Review and manage user deposit requests.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>User ID</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Method</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {depositRequests.map((d) => (
+                  <TableRow key={d.id}>
+                    <TableCell className="font-mono text-xs">{d.user}</TableCell>
+                    <TableCell>${d.amount.toFixed(2)}</TableCell>
+                    <TableCell>{d.method}</TableCell>
+                    <TableCell>{d.date.toLocaleDateString()}</TableCell>
+                    <TableCell>
+                       <Badge
+                        variant={getStatusVariant(d.status)}
+                        className="capitalize"
+                      >
+                        {d.status === 'Approved' && <CheckCircle className="mr-1 h-3 w-3" />}
+                        {d.status === 'Rejected' && <XCircle className="mr-1 h-3 w-3" />}
+                        {d.status === 'Pending' && <Clock className="mr-1 h-3 w-3" />}
+                        {d.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {d.status === 'Pending' ? (
+                        <div className="flex gap-2 justify-end">
+                          <Button variant="outline" size="sm" onClick={() => handleDepositAction(d.id, 'Approved')}>Approve</Button>
+                          <Button variant="destructive" size="sm" onClick={() => handleDepositAction(d.id, 'Rejected')}>Reject</Button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Handled</span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+      
+      <Card>
+        <CardHeader>
           <CardTitle>Withdrawal Requests</CardTitle>
           <CardDescription>Review and manage user withdrawal requests.</CardDescription>
         </CardHeader>
@@ -594,6 +682,7 @@ export default function AdminPage() {
           </div>
         </CardContent>
       </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>Transaction History</CardTitle>
