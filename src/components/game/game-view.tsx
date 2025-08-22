@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducer, useEffect, useCallback } from "react";
+import { useReducer, useEffect, useCallback, useRef } from "react";
 import { GameChart } from "./game-chart";
 import { GameControls } from "./game-controls";
 import { GameHistory } from "./game-history";
@@ -33,7 +33,8 @@ type Action =
   | { type: "UPDATE_MULTIPLIER"; payload: number }
   | { type: "CASH_OUT"; payload: number }
   | { type: "CRASH" }
-  | { type: "RESET" };
+  | { type: "RESET" }
+  | { type: "TICK_COUNTDOWN" };
 
 const initialState: State = {
   gameState: "IDLE",
@@ -101,6 +102,8 @@ function gameReducer(state: State, action: Action): State {
         crashPoint: null,
         gameHash: `${Math.random().toString(36).substring(2, 15)}...`,
       };
+    case "TICK_COUNTDOWN":
+       return { ...state, countdown: state.countdown - 0.1 };
     default:
       return state;
   }
@@ -111,6 +114,8 @@ let animationFrameId: number;
 export function GameView() {
   const [state, dispatch] = useReducer(gameReducer, initialState);
   const { toast } = useToast();
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   const handleBet = () => {
     if (state.gameState === "IDLE") {
@@ -129,22 +134,23 @@ export function GameView() {
   };
 
   const handleCashOut = useCallback(() => {
-    if (state.gameState === "PLAYING" && state.hasBet) {
-      const winnings = state.betAmount * state.multiplier;
-      dispatch({ type: "CASH_OUT", payload: state.multiplier });
+    const currentState = stateRef.current;
+    if (currentState.gameState === "PLAYING" && currentState.hasBet) {
+      const winnings = currentState.betAmount * currentState.multiplier;
+      dispatch({ type: "CASH_OUT", payload: currentState.multiplier });
       toast({
         title: "Success!",
-        description: `You cashed out at ${state.multiplier.toFixed(2)}x and won ${winnings.toFixed(2)}!`,
+        description: `You cashed out at ${currentState.multiplier.toFixed(2)}x and won ${winnings.toFixed(2)}!`,
         variant: "default",
       });
     }
-  }, [state.gameState, state.hasBet, state.betAmount, state.multiplier, toast]);
+  }, [toast]);
 
   // Game Loop
   useEffect(() => {
     if (state.gameState === "WAITING") {
       const timer = setInterval(async () => {
-        dispatch({ type: "SET_BET_AMOUNT", payload: state.countdown - 0.1 }); // Bit of a hack to update countdown
+        dispatch({ type: "TICK_COUNTDOWN" });
         if (state.countdown <= 0.1) {
           clearInterval(timer);
           try {
@@ -152,7 +158,8 @@ export function GameView() {
             dispatch({ type: "START_GAME", payload: prediction.crashPoint });
           } catch (error) {
             console.error("AI prediction failed, using fallback", error);
-            dispatch({ type: "START_GAME", payload: Math.random() * 10 + 1.1 });
+            const fallbackCrashPoint = parseFloat((Math.random() * 9 + 1.1).toFixed(2));
+            dispatch({ type: "START_GAME", payload: fallbackCrashPoint });
           }
         }
       }, 100);
@@ -164,19 +171,20 @@ export function GameView() {
       const loop = () => {
         const elapsedTime = (Date.now() - startTime) / 1000;
         const newMultiplier = Math.pow(1.06, elapsedTime);
-
+        
+        const currentState = stateRef.current;
         dispatch({ type: "UPDATE_MULTIPLIER", payload: newMultiplier });
 
-        if (state.hasBet && newMultiplier >= state.autoWithdraw) {
+        if (currentState.hasBet && newMultiplier >= currentState.autoWithdraw) {
             handleCashOut();
         }
 
-        if (newMultiplier >= state.crashPoint!) {
+        if (newMultiplier >= currentState.crashPoint!) {
           dispatch({ type: "CRASH" });
-          if(state.hasBet){
+          if(currentState.hasBet){
              toast({
                 title: "Crashed!",
-                description: `You lost your bet of ${state.betAmount.toFixed(2)}.`,
+                description: `You lost your bet of ${currentState.betAmount.toFixed(2)}.`,
                 variant: "destructive",
             });
           }
@@ -192,14 +200,17 @@ export function GameView() {
       return () => clearTimeout(timer);
     }
     
-    if(state.gameState === "IDLE" && state.hasBet === false && state.crashPoint !== null) {
-      const timer = setTimeout(() => dispatch({ type: "PLACE_BET" }), 5000);
-      return () => clearTimeout(timer);
+    if(state.gameState === "IDLE" && state.crashPoint !== null) {
+        const timer = setTimeout(() => {
+            if(stateRef.current.hasBet === false){
+                dispatch({ type: "PLACE_BET" });
+            }
+        }, 5000);
+        return () => clearTimeout(timer);
     }
 
-
     return () => cancelAnimationFrame(animationFrameId);
-  }, [state.gameState, state.crashPoint, state.autoWithdraw, state.hasBet, handleCashOut, state.history, state.betAmount, toast, state.countdown]);
+  }, [state.gameState, state.countdown, state.history, handleCashOut, toast]);
 
   return (
     <Card className="w-full max-w-6xl mx-auto bg-transparent border-0">
