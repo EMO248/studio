@@ -45,6 +45,11 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
     });
   };
 
+  const handleSimulateDeposit = () => {
+    onDeposit(100); // Simulate depositing 100
+    setOpen(false);
+  }
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -85,7 +90,7 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
                    <p>Maximum Deposit: No limit</p>
                    <p>Please send only {currency.name} to this address.</p>
                </div>
-                <Button onClick={() => onDeposit(1)}>I have deposited</Button>
+                <Button onClick={handleSimulateDeposit}>I have deposited</Button>
              </div>
            </TabsContent>
           ))}
@@ -114,7 +119,7 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
                                 <p>Maximum Deposit: No limit</p>
                                 <p>Please send only {currency.name} to this address.</p>
                             </div>
-                           <Button onClick={() => onDeposit(1)}>I have deposited</Button>
+                           <Button onClick={handleSimulateDeposit}>I have deposited</Button>
                         </div>
                         </TabsContent>
                     ))}
