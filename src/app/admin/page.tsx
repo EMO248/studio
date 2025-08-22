@@ -191,10 +191,16 @@ export default function AdminPage() {
       toast({ title: 'Success', description: `${name} removed.`});
   }
 
-  const handleToggleAutoApprove = () => {
+  const handleToggleAutoApproveWithdrawals = () => {
       dispatch({ type: 'TOGGLE_AUTO_APPROVE_WITHDRAWALS' });
-      toast({ title: 'Success', description: `Auto approval is now ${!state.autoApproveWithdrawals ? 'ON' : 'OFF'}`});
+      toast({ title: 'Success', description: `Auto approval for withdrawals is now ${!state.autoApproveWithdrawals ? 'ON' : 'OFF'}`});
   }
+
+  const handleToggleAutoApproveDeposits = () => {
+      dispatch({ type: 'TOGGLE_AUTO_APPROVE_DEPOSITS' });
+      toast({ title: 'Success', description: `Auto approval for deposits is now ${!state.autoApproveDeposits ? 'ON' : 'OFF'}`});
+  }
+
 
   if (!isMounted) {
       return null;
@@ -517,13 +523,17 @@ export default function AdminPage() {
                 <CardTitle className="flex items-center gap-2"><Bot className="h-5 w-5"/> Automation Settings</CardTitle>
                 <CardDescription>Configure automatic payment gateway settings.</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
                 <div className="flex items-center space-x-2">
-                    <Switch id="auto-approve" checked={state.autoApproveWithdrawals} onCheckedChange={handleToggleAutoApprove} />
-                    <Label htmlFor="auto-approve">Auto-Approve Withdrawals</Label>
+                    <Switch id="auto-approve-deposits" checked={state.autoApproveDeposits} onCheckedChange={handleToggleAutoApproveDeposits} />
+                    <Label htmlFor="auto-approve-deposits">Auto-Approve Deposits</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                    <Switch id="auto-approve-withdrawals" checked={state.autoApproveWithdrawals} onCheckedChange={handleToggleAutoApproveWithdrawals} />
+                    <Label htmlFor="auto-approve-withdrawals">Auto-Approve Withdrawals</Label>
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                    When enabled, withdrawal requests will be automatically approved.
+                    When enabled, requests will be automatically approved.
                 </p>
             </CardContent>
         </Card>
@@ -636,3 +646,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    

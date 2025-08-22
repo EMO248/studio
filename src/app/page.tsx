@@ -40,6 +40,7 @@ export interface State {
   depositMethods: PaymentMethod[];
   withdrawalMethods: PaymentMethod[];
   autoApproveWithdrawals: boolean;
+  autoApproveDeposits: boolean;
 }
 
 export type Action =
@@ -65,7 +66,8 @@ export type Action =
   | { type: "REMOVE_PAYMENT_METHOD"; payload: { name: string, type: 'deposit' | 'withdrawal' } }
   | { type: "SET_MIN_WITHDRAWAL"; payload: number }
   | { type: "SET_MAX_WITHDRAWAL"; payload: number }
-  | { type: "TOGGLE_AUTO_APPROVE_WITHDRAWALS" };
+  | { type: "TOGGLE_AUTO_APPROVE_WITHDRAWALS" }
+  | { type: "TOGGLE_AUTO_APPROVE_DEPOSITS" };
 
 export const initialState: State = {
   gameState: "IDLE",
@@ -90,6 +92,7 @@ export const initialState: State = {
   minWithdrawal: 10,
   maxWithdrawal: 500,
   autoApproveWithdrawals: false,
+  autoApproveDeposits: true,
   depositMethods: [
     { name: 'USDT (TRC20)', address: 'TXYZ...ABCD', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto', addressPlaceholder: 'Your TRC20 Address' },
     { name: 'USDT (BEP20)', address: '0xABCD...WXYZ', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto', addressPlaceholder: 'Your BEP20 Address' },
@@ -185,9 +188,13 @@ export function gameReducer(state: State, action: Action): State {
             amount: action.payload.amount,
             method: action.payload.method,
             date: new Date(),
-            status: 'Completed'
+            status: state.autoApproveDeposits ? 'Completed' : 'Pending'
         };
-      return { ...state, balance: state.balance + action.payload.amount, transactions: [newDeposit, ...state.transactions] };
+      return { 
+          ...state, 
+          balance: state.autoApproveDeposits ? state.balance + action.payload.amount : state.balance, 
+          transactions: [newDeposit, ...state.transactions] 
+      };
     case "WITHDRAW":
       if (state.balance < action.payload.amount) return state;
        const newWithdrawal: UserTransaction = {
@@ -198,7 +205,11 @@ export function gameReducer(state: State, action: Action): State {
             date: new Date(),
             status: state.autoApproveWithdrawals ? 'Completed' : 'Pending'
         };
-      return { ...state, balance: state.balance - action.payload.amount, transactions: [newWithdrawal, ...state.transactions] };
+      return { 
+          ...state, 
+          balance: state.autoApproveWithdrawals ? state.balance - action.payload.amount : state.balance,
+          transactions: [newWithdrawal, ...state.transactions] 
+      };
     case "TOGGLE_GAME_MODE":
       return { ...state, gameMode: state.gameMode === 'REAL' ? 'DEMO' : 'REAL' };
     case "SET_REFERRAL_COMMISSION_RATE":
@@ -232,6 +243,8 @@ export function gameReducer(state: State, action: Action): State {
         return { ...state, maxWithdrawal: action.payload };
     case "TOGGLE_AUTO_APPROVE_WITHDRAWALS":
         return { ...state, autoApproveWithdrawals: !state.autoApproveWithdrawals };
+    case "TOGGLE_AUTO_APPROVE_DEPOSITS":
+        return { ...state, autoApproveDeposits: !state.autoApproveDeposits };
     default:
       return state;
   }
@@ -243,10 +256,17 @@ export default function Home() {
 
   const handleDeposit = (amount: number, method: string) => {
     dispatch({ type: 'DEPOSIT', payload: { amount, method } });
-    toast({
-        title: "Deposit Successful",
-        description: `Your balance has been updated with ${amount.toFixed(2)}.`,
-    });
+    if (state.autoApproveDeposits) {
+        toast({
+            title: "Deposit Successful",
+            description: `Your balance has been updated with ${amount.toFixed(2)}.`,
+        });
+    } else {
+        toast({
+            title: "Deposit Request Submitted",
+            description: `Your request to deposit ${amount.toFixed(2)} is now pending approval.`,
+        });
+    }
   }
 
   const handleWithdraw = (amount: number, method: string) => {
@@ -299,3 +319,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
