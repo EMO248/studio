@@ -63,9 +63,9 @@ export default function AdminPage() {
   const [manualCrashPoint, setManualCrashPoint] = useState<number | string>("");
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>(initialWithdrawals);
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
-  const [commissionRate, setCommissionRate] = useState(state.referralCommissionRate);
-  const [minWithdrawal, setMinWithdrawal] = useState(state.minWithdrawal);
-  const [maxWithdrawal, setMaxWithdrawal] = useState(state.maxWithdrawal);
+  const [commissionRate, setCommissionRate] = useState<number | string>(state.referralCommissionRate);
+  const [minWithdrawal, setMinWithdrawal] = useState<number | string>(state.minWithdrawal);
+  const [maxWithdrawal, setMaxWithdrawal] = useState<number | string>(state.maxWithdrawal);
   const [isMounted, setIsMounted] = useState(false);
   const [methodToEdit, setMethodToEdit] = useState(emptyMethod);
   const [isMethodDialogOpen, setMethodDialogOpen] = useState(false);
@@ -94,7 +94,7 @@ export default function AdminPage() {
   };
 
   const handleSetCommissionRate = () => {
-    const rate = parseFloat(commissionRate as any);
+    const rate = parseFloat(commissionRate as string);
      if (!isNaN(rate) && rate >= 0 && rate <= 100) {
       dispatch({ type: "SET_REFERRAL_COMMISSION_RATE", payload: rate });
       toast({
@@ -111,7 +111,7 @@ export default function AdminPage() {
   }
 
   const handleSetMinWithdrawal = () => {
-    const amount = parseFloat(minWithdrawal as any);
+    const amount = parseFloat(minWithdrawal as string);
     if (!isNaN(amount) && amount >= 0) {
         dispatch({ type: 'SET_MIN_WITHDRAWAL', payload: amount });
         toast({ title: 'Success', description: `Minimum withdrawal amount set to ${amount}.` });
@@ -121,8 +121,8 @@ export default function AdminPage() {
   };
 
   const handleSetMaxWithdrawal = () => {
-    const amount = parseFloat(maxWithdrawal as any);
-    if (!isNaN(amount) && amount > 0 && amount >= minWithdrawal) {
+    const amount = parseFloat(maxWithdrawal as string);
+    if (!isNaN(amount) && amount > 0 && amount >= parseFloat(minWithdrawal as string)) {
         dispatch({ type: 'SET_MAX_WITHDRAWAL', payload: amount });
         toast({ title: 'Success', description: `Maximum withdrawal amount set to ${amount}.` });
     } else {
@@ -335,7 +335,10 @@ export default function AdminPage() {
                     type="number"
                     placeholder="e.g., 5"
                     value={commissionRate}
-                    onChange={(e) => setCommissionRate(parseFloat(e.target.value))}
+                    onChange={(e) => {
+                        const value = e.target.value;
+                        setCommissionRate(value === '' ? '' : parseFloat(value));
+                    }}
                     />
                     <Button onClick={handleSetCommissionRate}>Save</Button>
                 </div>
@@ -475,7 +478,10 @@ export default function AdminPage() {
                     id="min-withdrawal"
                     type="number"
                     value={minWithdrawal}
-                    onChange={(e) => setMinWithdrawal(parseFloat(e.target.value))}
+                    onChange={(e) => {
+                        const value = e.target.value;
+                        setMinWithdrawal(value === '' ? '' : parseFloat(value));
+                    }}
                     />
                     <Button onClick={handleSetMinWithdrawal}>Save</Button>
                 </div>
@@ -488,7 +494,10 @@ export default function AdminPage() {
                     id="max-withdrawal"
                     type="number"
                     value={maxWithdrawal}
-                    onChange={(e) => setMaxWithdrawal(parseFloat(e.target.value))}
+                    onChange={(e) => {
+                        const value = e.target.value;
+                        setMaxWithdrawal(value === '' ? '' : parseFloat(value));
+                    }}
                     />
                     <Button onClick={handleSetMaxWithdrawal}>Save</Button>
                 </div>
@@ -604,5 +613,3 @@ export default function AdminPage() {
     </div>
   );
 }
-
-    
