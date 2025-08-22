@@ -25,13 +25,19 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
   const isFetchingPrediction = useRef(false);
 
   const handleBet = () => {
-    if (state.gameState === "IDLE") {
+    // Bets can only be placed when the game is idle or waiting
+    if (state.gameState === "IDLE" || state.gameState === "WAITING" || state.gameState === "CRASHED") {
       dispatch({ type: "PLACE_BET" });
+       toast({
+        title: "Bet Placed",
+        description: `Your bet of ${state.betAmount.toFixed(2)} is set for the next round.`,
+      });
     }
   };
   
   const handleCancel = () => {
-    if (state.gameState === "WAITING") {
+    // Bets can be cancelled if they have been placed but the game hasn't started
+    if (state.hasBet && (state.gameState === "WAITING" || state.gameState === "IDLE" || state.gameState === "CRASHED")) {
       dispatch({ type: "CANCEL_BET" });
       toast({
         title: "Bet Cancelled",
@@ -54,19 +60,16 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
   }, [toast, dispatch]);
 
   const fetchNextCrashPoint = useCallback(async () => {
-    if(isFetchingPrediction.current) return;
+    if (isFetchingPrediction.current || stateRef.current.nextCrashPoint !== null) return;
     isFetchingPrediction.current = true;
     try {
-      // Use a longer history for better prediction
       const historyString = stateRef.current.history.slice(0, 10).join(", ");
       const prediction = await predictCrashPoint({ gameHistory: historyString });
-      // Make sure crash point is a sensible number
       const newCrashPoint = Math.max(1.01, prediction.crashPoint);
       dispatch({ type: "SET_NEXT_CRASH_POINT", payload: newCrashPoint });
     } catch (error) {
       console.error("AI prediction failed, will use fallback for next game", error);
-      // We don't set nextCrashPoint to null here, so it retries with the same logic.
-      // A fallback will be generated in the game loop if it's still null.
+      // Fallback is handled in the game loop if nextCrashPoint is still null.
     } finally {
         isFetchingPrediction.current = false;
     }
@@ -76,13 +79,16 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
   useEffect(() => {
     let timer: NodeJS.Timeout;
 
-    // When the game resets to IDLE, immediately start the countdown for the next round
+    // When the component mounts or the game is reset to IDLE, start fetching the first crash point.
     if (state.gameState === "IDLE") {
+        if(state.nextCrashPoint === null) {
+            fetchNextCrashPoint();
+        }
         timer = setTimeout(() => {
             if(stateRef.current.gameState === 'IDLE'){
                  dispatch({ type: "START_COUNTDOWN" });
             }
-        }, 100); // A small delay to allow UI to update
+        }, 100);
     }
 
     if (state.gameState === "WAITING") {
@@ -93,8 +99,6 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
         
         // Clear the used crash point and start fetching the next one in the background.
         dispatch({ type: "SET_NEXT_CRASH_POINT", payload: null });
-        fetchNextCrashPoint();
-
       } else {
          timer = setTimeout(() => {
             dispatch({ type: "TICK_COUNTDOWN" });
@@ -103,6 +107,9 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
     }
     
     if (state.gameState === "PLAYING") {
+      // Start fetching the next crash point for the subsequent round as soon as the current one begins.
+      fetchNextCrashPoint();
+
       const startTime = Date.now();
       const loop = () => {
         const elapsedTime = (Date.now() - startTime) / 1000;
@@ -170,6 +177,7 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
             onCashOut={handleCashOut}
             onCancel={handleCancel}
             currentWinnings={state.betAmount * state.multiplier}
+            hasBet={state.hasBet}
           />
         </div>
       </CardContent>

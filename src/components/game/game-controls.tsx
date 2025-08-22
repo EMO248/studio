@@ -45,6 +45,8 @@ export function GameControls({
     const value = parseFloat(e.target.value);
     if (!isNaN(value)) {
       setBetAmount(Math.max(0, value));
+    } else {
+      setBetAmount(0);
     }
   };
 
@@ -52,6 +54,8 @@ export function GameControls({
     const value = parseFloat(e.target.value);
     if (!isNaN(value)) {
       setAutoWithdraw(Math.max(1.01, value));
+    } else {
+      setAutoWithdraw(1.01);
     }
   };
 
@@ -113,16 +117,16 @@ export function GameControls({
               type="number"
               value={betAmount}
               onChange={handleBetAmountChange}
-              disabled={hasBet}
+              disabled={hasBet || isPlaying}
               className="pl-8"
             />
             <Wallet className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           </div>
           <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setBetAmount(10)} disabled={hasBet}>10</Button>
-              <Button variant="outline" size="sm" onClick={() => setBetAmount(50)} disabled={hasBet}>50</Button>
-              <Button variant="outline" size="sm" onClick={() => setBetAmount(100)} disabled={hasBet}>100</Button>
-              <Button variant="outline" size="sm" onClick={() => setBetAmount(balance)} disabled={hasBet}>Max</Button>
+              <Button variant="outline" size="sm" onClick={() => setBetAmount(10)} disabled={hasBet || isPlaying}>10</Button>
+              <Button variant="outline" size="sm" onClick={() => setBetAmount(50)} disabled={hasBet || isPlaying}>50</Button>
+              <Button variant="outline" size="sm" onClick={() => setBetAmount(100)} disabled={hasBet || isPlaying}>100</Button>
+              <Button variant="outline" size="sm" onClick={() => setBetAmount(balance)} disabled={hasBet || isPlaying}>Max</Button>
           </div>
         </div>
         <div className="space-y-2">
@@ -134,15 +138,15 @@ export function GameControls({
               step="0.1"
               value={autoWithdraw}
               onChange={handleAutoWithdrawChange}
-              disabled={hasBet}
+              disabled={hasBet || isPlaying}
                className="pl-8"
             />
              <Zap className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           </div>
            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setAutoWithdraw(2)} disabled={hasBet}>2x</Button>
-              <Button variant="outline" size="sm" onClick={() => setAutoWithdraw(5)} disabled={hasBet}>5x</Button>
-              <Button variant="outline" size="sm" onClick={() => setAutoWithdraw(10)} disabled={hasBet}>10x</Button>
+              <Button variant="outline" size="sm" onClick={() => setAutoWithdraw(2)} disabled={hasBet || isPlaying}>2x</Button>
+              <Button variant="outline" size="sm" onClick={() => setAutoWithdraw(5)} disabled={hasBet || isPlaying}>5x</Button>
+              <Button variant="outline" size="sm" onClick={() => setAutoWithdraw(10)} disabled={hasBet || isPlaying}>10x</Button>
           </div>
         </div>
       </div>
