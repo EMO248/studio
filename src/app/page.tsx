@@ -39,6 +39,7 @@ export interface State {
   maxWithdrawal: number;
   depositMethods: PaymentMethod[];
   withdrawalMethods: PaymentMethod[];
+  autoApproveWithdrawals: boolean;
 }
 
 export type Action =
@@ -63,7 +64,8 @@ export type Action =
   | { type: "EDIT_PAYMENT_METHOD"; payload: { originalName: string, method: PaymentMethod, type: 'deposit' | 'withdrawal' } }
   | { type: "REMOVE_PAYMENT_METHOD"; payload: { name: string, type: 'deposit' | 'withdrawal' } }
   | { type: "SET_MIN_WITHDRAWAL"; payload: number }
-  | { type: "SET_MAX_WITHDRAWAL"; payload: number };
+  | { type: "SET_MAX_WITHDRAWAL"; payload: number }
+  | { type: "TOGGLE_AUTO_APPROVE_WITHDRAWALS" };
 
 export const initialState: State = {
   gameState: "IDLE",
@@ -85,8 +87,9 @@ export const initialState: State = {
     { id: 3, type: 'Deposit', amount: 200, method: 'Nagad', date: new Date(), status: 'Completed' },
   ],
   referralCommissionRate: 5, // Default to 5%
-  minWithdrawal: 1,
-  maxWithdrawal: 100,
+  minWithdrawal: 10,
+  maxWithdrawal: 500,
+  autoApproveWithdrawals: false,
   depositMethods: [
     { name: 'USDT (TRC20)', address: 'TXYZ...ABCD', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto', addressPlaceholder: 'Your TRC20 Address' },
     { name: 'USDT (BEP20)', address: '0xABCD...WXYZ', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto', addressPlaceholder: 'Your BEP20 Address' },
@@ -193,7 +196,7 @@ export function gameReducer(state: State, action: Action): State {
             amount: action.payload.amount,
             method: action.payload.method,
             date: new Date(),
-            status: 'Pending'
+            status: state.autoApproveWithdrawals ? 'Completed' : 'Pending'
         };
       return { ...state, balance: state.balance - action.payload.amount, transactions: [newWithdrawal, ...state.transactions] };
     case "TOGGLE_GAME_MODE":
@@ -227,6 +230,8 @@ export function gameReducer(state: State, action: Action): State {
         return { ...state, minWithdrawal: action.payload };
     case "SET_MAX_WITHDRAWAL":
         return { ...state, maxWithdrawal: action.payload };
+    case "TOGGLE_AUTO_APPROVE_WITHDRAWALS":
+        return { ...state, autoApproveWithdrawals: !state.autoApproveWithdrawals };
     default:
       return state;
   }
@@ -254,10 +259,18 @@ export default function Home() {
       return;
     }
     dispatch({ type: 'WITHDRAW', payload: {amount, method} });
-    toast({
-        title: "Withdrawal Request Submitted",
-        description: `Your request to withdraw ${amount.toFixed(2)} is now pending approval.`,
-    });
+    
+    if(state.autoApproveWithdrawals) {
+         toast({
+            title: "Withdrawal Successful",
+            description: `Your withdrawal of ${amount.toFixed(2)} has been processed.`,
+        });
+    } else {
+         toast({
+            title: "Withdrawal Request Submitted",
+            description: `Your request to withdraw ${amount.toFixed(2)} is now pending approval.`,
+        });
+    }
   }
 
   const activeBalance = state.gameMode === 'REAL' ? state.balance : state.demoBalance;
@@ -286,7 +299,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
-
-    

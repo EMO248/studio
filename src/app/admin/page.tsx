@@ -11,8 +11,9 @@ import { useToast } from "@/hooks/use-toast";
 import { gameReducer, initialState, PaymentMethod } from "@/app/page";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Users, Wallet, DollarSign, CheckCircle, XCircle, Clock, ArrowUpCircle, ArrowDownCircle, Percent, Trash, PlusCircle, CreditCard, Landmark, Pencil, Settings } from "lucide-react";
+import { Users, Wallet, DollarSign, CheckCircle, XCircle, Clock, ArrowUpCircle, ArrowDownCircle, Percent, Trash, PlusCircle, CreditCard, Landmark, Pencil, Settings, Bot } from "lucide-react";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
 
 type WithdrawalStatus = "Pending" | "Approved" | "Rejected";
 
@@ -188,6 +189,11 @@ export default function AdminPage() {
   const handleRemoveMethod = (name: string, type: 'deposit' | 'withdrawal') => {
       dispatch({ type: 'REMOVE_PAYMENT_METHOD', payload: { name, type }});
       toast({ title: 'Success', description: `${name} removed.`});
+  }
+
+  const handleToggleAutoApprove = () => {
+      dispatch({ type: 'TOGGLE_AUTO_APPROVE_WITHDRAWALS' });
+      toast({ title: 'Success', description: `Auto approval is now ${!state.autoApproveWithdrawals ? 'ON' : 'OFF'}`});
   }
 
   if (!isMounted) {
@@ -465,46 +471,63 @@ export default function AdminPage() {
         </DialogContent>
     </Dialog>
     
-    <Card>
-        <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Settings className="h-5 w-5"/> Withdrawal Settings</CardTitle>
-            <CardDescription>Configure the minimum and maximum withdrawal amounts.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-6 md:grid-cols-2">
-            <div className="space-y-2">
-                <Label htmlFor="min-withdrawal">Minimum Withdrawal</Label>
-                <div className="flex space-x-2">
-                    <Input
-                    id="min-withdrawal"
-                    type="number"
-                    value={minWithdrawal}
-                    onChange={(e) => {
-                        const value = e.target.value;
-                        setMinWithdrawal(value === '' ? '' : parseFloat(value));
-                    }}
-                    />
-                    <Button onClick={handleSetMinWithdrawal}>Save</Button>
+    <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Settings className="h-5 w-5"/> Withdrawal Settings</CardTitle>
+                <CardDescription>Configure the minimum and maximum withdrawal amounts.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-6 sm:grid-cols-2">
+                <div className="space-y-2">
+                    <Label htmlFor="min-withdrawal">Minimum Withdrawal</Label>
+                    <div className="flex space-x-2">
+                        <Input
+                        id="min-withdrawal"
+                        type="number"
+                        value={minWithdrawal}
+                        onChange={(e) => {
+                            const value = e.target.value;
+                            setMinWithdrawal(value === '' ? '' : parseFloat(value));
+                        }}
+                        />
+                        <Button onClick={handleSetMinWithdrawal}>Save</Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">The minimum amount a user can withdraw.</p>
                 </div>
-                <p className="text-xs text-muted-foreground">The minimum amount a user can withdraw.</p>
-            </div>
-             <div className="space-y-2">
-                <Label htmlFor="max-withdrawal">Maximum Withdrawal</Label>
-                <div className="flex space-x-2">
-                    <Input
-                    id="max-withdrawal"
-                    type="number"
-                    value={maxWithdrawal}
-                    onChange={(e) => {
-                        const value = e.target.value;
-                        setMaxWithdrawal(value === '' ? '' : parseFloat(value));
-                    }}
-                    />
-                    <Button onClick={handleSetMaxWithdrawal}>Save</Button>
+                <div className="space-y-2">
+                    <Label htmlFor="max-withdrawal">Maximum Withdrawal</Label>
+                    <div className="flex space-x-2">
+                        <Input
+                        id="max-withdrawal"
+                        type="number"
+                        value={maxWithdrawal}
+                        onChange={(e) => {
+                            const value = e.target.value;
+                            setMaxWithdrawal(value === '' ? '' : parseFloat(value));
+                        }}
+                        />
+                        <Button onClick={handleSetMaxWithdrawal}>Save</Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">The maximum amount a user can withdraw.</p>
                 </div>
-                <p className="text-xs text-muted-foreground">The maximum amount a user can withdraw.</p>
-            </div>
-        </CardContent>
-    </Card>
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Bot className="h-5 w-5"/> Automation Settings</CardTitle>
+                <CardDescription>Configure automatic payment gateway settings.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <div className="flex items-center space-x-2">
+                    <Switch id="auto-approve" checked={state.autoApproveWithdrawals} onCheckedChange={handleToggleAutoApprove} />
+                    <Label htmlFor="auto-approve">Auto-Approve Withdrawals</Label>
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">
+                    When enabled, withdrawal requests will be automatically approved.
+                </p>
+            </CardContent>
+        </Card>
+    </div>
 
        <Card>
         <CardHeader>
@@ -613,5 +636,3 @@ export default function AdminPage() {
     </div>
   );
 }
-
-    
