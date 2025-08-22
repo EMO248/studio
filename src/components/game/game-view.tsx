@@ -129,6 +129,7 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
     }
   }, [state.gameState, state.countdown, state.nextCrashPoint, fetchNextCrashPoint, handleCashOut, toast, dispatch]);
 
+  const activeBalance = state.gameMode === "REAL" ? state.balance : state.demoBalance;
 
   return (
     <Card className="w-full max-w-6xl mx-auto bg-transparent border-0">
@@ -146,7 +147,8 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
         <div className="md:col-span-1">
           <GameControls
             gameState={state.gameState}
-            balance={state.balance}
+            gameMode={state.gameMode}
+            balance={activeBalance}
             betAmount={state.betAmount}
             setBetAmount={(amount) => dispatch({ type: "SET_BET_AMOUNT", payload: amount })}
             autoWithdraw={state.autoWithdraw}

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -6,9 +7,11 @@ import { Label } from "@/components/ui/label";
 import { Rocket, Wallet, Zap } from "lucide-react";
 
 type GameState = "IDLE" | "WAITING" | "PLAYING" | "CRASHED";
+type GameMode = "DEMO" | "REAL";
 
 interface GameControlsProps {
   gameState: GameState;
+  gameMode: GameMode;
   balance: number;
   betAmount: number;
   setBetAmount: (amount: number) => void;
@@ -22,6 +25,7 @@ interface GameControlsProps {
 
 export function GameControls({
   gameState,
+  gameMode,
   balance,
   betAmount,
   setBetAmount,

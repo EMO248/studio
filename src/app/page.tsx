@@ -7,10 +7,14 @@ import { Header } from "@/components/header";
 import { useToast } from "@/hooks/use-toast";
 
 type GameState = "IDLE" | "WAITING" | "PLAYING" | "CRASHED";
+type GameMode = "DEMO" | "REAL";
+
 
 export interface State {
   gameState: GameState;
+  gameMode: GameMode;
   balance: number;
+  demoBalance: number;
   betAmount: number;
   autoWithdraw: number;
   history: number[];
@@ -35,11 +39,15 @@ export type Action =
   | { type: "RESET" }
   | { type: "TICK_COUNTDOWN" }
   | { type: "DEPOSIT"; payload: number }
-  | { type: "WITHDRAW"; payload: number };
+  | { type: "WITHDRAW"; payload: number }
+  | { type: "TOGGLE_GAME_MODE" }
+  | { type: "RESET_DEMO_BALANCE" };
 
 export const initialState: State = {
   gameState: "IDLE",
+  gameMode: "DEMO",
   balance: 1000,
+  demoBalance: 1000,
   betAmount: 10,
   autoWithdraw: 2.0,
   history: [1.23, 2.45, 1.01, 5.67, 3.14, 10.2, 1.0, 2.1, 4.3],
@@ -52,17 +60,20 @@ export const initialState: State = {
 };
 
 export function gameReducer(state: State, action: Action): State {
+    const activeBalance = state.gameMode === "REAL" ? state.balance : state.demoBalance;
+    const updateBalanceKey = state.gameMode === "REAL" ? "balance" : "demoBalance";
+
   switch (action.type) {
     case "SET_BET_AMOUNT":
       return { ...state, betAmount: action.payload };
     case "SET_AUTO_WITHDRAW":
       return { ...state, autoWithdraw: action.payload };
     case "PLACE_BET":
-      if (state.balance < state.betAmount) return state;
+      if (activeBalance < state.betAmount) return state;
       return {
         ...state,
         gameState: "WAITING",
-        balance: state.balance - state.betAmount,
+        [updateBalanceKey]: activeBalance - state.betAmount,
         hasBet: true,
         countdown: 5,
       };
@@ -70,7 +81,7 @@ export function gameReducer(state: State, action: Action): State {
       return {
         ...state,
         gameState: "IDLE",
-        balance: state.balance + state.betAmount,
+        [updateBalanceKey]: activeBalance + state.betAmount,
         hasBet: false
       };
     case "START_GAME":
@@ -87,7 +98,7 @@ export function gameReducer(state: State, action: Action): State {
     case "CASH_OUT":
       return {
         ...state,
-        balance: state.balance + state.betAmount * action.payload,
+        [updateBalanceKey]: activeBalance + state.betAmount * action.payload,
         hasBet: false,
       };
     case "CRASH":
@@ -113,6 +124,13 @@ export function gameReducer(state: State, action: Action): State {
     case "WITHDRAW":
       if (state.balance < action.payload) return state;
       return { ...state, balance: state.balance - action.payload };
+    case "TOGGLE_GAME_MODE":
+      return { ...state, gameMode: state.gameMode === 'REAL' ? 'DEMO' : 'REAL' };
+    case "RESET_DEMO_BALANCE":
+        if (state.gameMode === 'DEMO') {
+            return { ...state, demoBalance: 1000 };
+        }
+        return state;
     default:
       return state;
   }
@@ -146,9 +164,21 @@ export default function Home() {
     });
   }
 
+  const activeBalance = state.gameMode === 'REAL' ? state.balance : state.demoBalance;
+
   return (
     <div className="flex flex-col flex-1 h-full">
-      <Header balance={state.balance} onDeposit={handleDeposit} onWithdraw={handleWithdraw} />
+      <Header 
+        balance={activeBalance} 
+        onDeposit={handleDeposit} 
+        onWithdraw={handleWithdraw}
+        gameMode={state.gameMode}
+        onToggleMode={() => dispatch({ type: 'TOGGLE_GAME_MODE'})}
+        onResetDemo={() => {
+            dispatch({ type: 'RESET_DEMO_BALANCE' });
+            toast({ title: "Demo Balance Reset", description: "Your demo balance has been reset to 1,000." });
+        }}
+      />
       <main className="flex-1 container mx-auto py-8 px-4">
         <GameView state={state} dispatch={dispatch} toast={toast} />
       </main>
