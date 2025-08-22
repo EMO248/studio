@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { gameReducer, initialState } from "@/app/page";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Users, Wallet, DollarSign, CheckCircle, XCircle, Clock } from "lucide-react";
+import { Users, Wallet, DollarSign, CheckCircle, XCircle, Clock, ArrowUpCircle, ArrowDownCircle } from "lucide-react";
 
 type WithdrawalStatus = "Pending" | "Approved" | "Rejected";
 
@@ -32,12 +32,35 @@ const initialWithdrawals: Withdrawal[] = [
     { id: 4, user: 'user-abc', amount: 15, address: 'UID: 12345', method: 'Binance UID', date: new Date(), status: 'Pending' },
 ];
 
+type TransactionType = "Deposit" | "Withdrawal";
+
+type TransactionStatus = "Completed" | "Pending" | "Rejected";
+
+type Transaction = {
+  id: number;
+  user: string;
+  type: TransactionType;
+  amount: number;
+  method: string;
+  date: Date;
+  status: TransactionStatus;
+};
+
+const initialTransactions: Transaction[] = [
+    { id: 1, user: 'user-123', type: 'Deposit', amount: 100, method: 'USDT (TRC20)', date: new Date(), status: 'Completed' },
+    { id: 2, user: 'user-456', type: 'Withdrawal', amount: 50, method: 'BTC', date: new Date(Date.now() - 86400000), status: 'Completed' },
+    { id: 3, user: 'user-789', type: 'Deposit', amount: 200, method: 'Nagad', date: new Date(Date.now() - 172800000), status: 'Completed' },
+    { id: 4, user: 'user-123', type: 'Withdrawal', amount: 25, method: 'USDT (TRC20)', date: new Date(), status: 'Pending' },
+    { id: 5, user: 'user-abc', type: 'Withdrawal', amount: 15, method: 'Binance UID', date: new Date(), status: 'Rejected' },
+];
+
 
 export default function AdminPage() {
   const [state, dispatch] = useReducer(gameReducer, initialState);
   const { toast } = useToast();
   const [manualCrashPoint, setManualCrashPoint] = useState<number | string>("");
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>(initialWithdrawals);
+  const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
 
   const handleSetManualCrashPoint = () => {
     const point = parseFloat(manualCrashPoint as string);
@@ -64,6 +87,20 @@ export default function AdminPage() {
         description: `Withdrawal request #${id} has been ${status.toLowerCase()}.`
     })
   };
+  
+  const getStatusVariant = (status: TransactionStatus | WithdrawalStatus) => {
+    switch (status) {
+        case 'Completed':
+        case 'Approved':
+            return 'default';
+        case 'Pending':
+            return 'secondary';
+        case 'Rejected':
+            return 'destructive';
+        default:
+            return 'secondary';
+    }
+  }
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -230,7 +267,7 @@ export default function AdminPage() {
                     <TableCell>{w.date.toLocaleDateString()}</TableCell>
                     <TableCell>
                        <Badge
-                        variant={w.status === 'Approved' ? 'default' : w.status === 'Rejected' ? 'destructive' : 'secondary'}
+                        variant={getStatusVariant(w.status)}
                         className="capitalize"
                       >
                         {w.status === 'Approved' && <CheckCircle className="mr-1 h-3 w-3" />}
@@ -248,6 +285,55 @@ export default function AdminPage() {
                       ) : (
                         <span className="text-xs text-muted-foreground">Handled</span>
                       )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Transaction History</CardTitle>
+          <CardDescription>View all deposit and withdrawal history.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>User ID</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Method</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {transactions.map((t) => (
+                  <TableRow key={t.id}>
+                    <TableCell className="font-mono text-xs">{t.user}</TableCell>
+                    <TableCell>
+                        <div className="flex items-center gap-2">
+                           {t.type === 'Deposit' ? <ArrowUpCircle className="h-4 w-4 text-green-500" /> : <ArrowDownCircle className="h-4 w-4 text-red-500" />}
+                           {t.type}
+                        </div>
+                    </TableCell>
+                    <TableCell>${t.amount.toFixed(2)}</TableCell>
+                    <TableCell>{t.method}</TableCell>
+                    <TableCell>{t.date.toLocaleDateString()}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={getStatusVariant(t.status)}
+                        className="capitalize"
+                      >
+                        {t.status === 'Completed' && <CheckCircle className="mr-1 h-3 w-3" />}
+                        {t.status === 'Rejected' && <XCircle className="mr-1 h-3 w-3" />}
+                        {t.status === 'Pending' && <Clock className="mr-1 h-3 w-3" />}
+                        {t.status}
+                      </Badge>
                     </TableCell>
                   </TableRow>
                 ))}
