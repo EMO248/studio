@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { gameReducer, initialState } from "@/app/page";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Users, Wallet, DollarSign, CheckCircle, XCircle, Clock, ArrowUpCircle, ArrowDownCircle } from "lucide-react";
+import { Users, Wallet, DollarSign, CheckCircle, XCircle, Clock, ArrowUpCircle, ArrowDownCircle, Percent } from "lucide-react";
 
 type WithdrawalStatus = "Pending" | "Approved" | "Rejected";
 
@@ -61,6 +61,7 @@ export default function AdminPage() {
   const [manualCrashPoint, setManualCrashPoint] = useState<number | string>("");
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>(initialWithdrawals);
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
+  const [commissionRate, setCommissionRate] = useState(state.referralCommissionRate);
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -84,6 +85,23 @@ export default function AdminPage() {
       });
     }
   };
+
+  const handleSetCommissionRate = () => {
+    const rate = parseFloat(commissionRate as any);
+     if (!isNaN(rate) && rate >= 0 && rate <= 100) {
+      dispatch({ type: "SET_REFERRAL_COMMISSION_RATE", payload: rate });
+      toast({
+        title: "Success",
+        description: `Referral commission rate set to ${rate}%.`,
+      });
+    } else {
+      toast({
+        title: "Error",
+        description: "Please enter a valid percentage between 0 and 100.",
+        variant: "destructive",
+      });
+    }
+  }
 
   const handleWithdrawalAction = (id: number, status: WithdrawalStatus) => {
     setWithdrawals(withdrawals.map(w => w.id === id ? { ...w, status } : w));
@@ -218,7 +236,7 @@ export default function AdminPage() {
             </div>
              <div className="space-y-4">
                  <h3 className="text-md font-medium">Game History</h3>
-                 <div className="h-64 overflow-y-auto rounded-md border">
+                 <div className="h-40 overflow-y-auto rounded-md border">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -244,6 +262,20 @@ export default function AdminPage() {
                     </Table>
                  </div>
              </div>
+             <div className="space-y-2">
+                <Label htmlFor="commission-rate">Referral Commission Rate (%)</Label>
+                <div className="flex space-x-2">
+                    <Input
+                    id="commission-rate"
+                    type="number"
+                    placeholder="e.g., 5"
+                    value={commissionRate}
+                    onChange={(e) => setCommissionRate(parseFloat(e.target.value))}
+                    />
+                    <Button onClick={handleSetCommissionRate}>Save</Button>
+                </div>
+                <p className="text-xs text-muted-foreground">Set the commission percentage for referrals.</p>
+            </div>
           </CardContent>
         </Card>
       </div>

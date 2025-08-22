@@ -26,6 +26,7 @@ export interface State {
   gameHash: string;
   nextCrashPoint: number | null;
   transactions: UserTransaction[];
+  referralCommissionRate: number;
 }
 
 export type Action =
@@ -44,6 +45,7 @@ export type Action =
   | { type: "DEPOSIT"; payload: { amount: number, method: string } }
   | { type: "WITHDRAW"; payload: { amount: number, method: string } }
   | { type: "TOGGLE_GAME_MODE" }
+  | { type: "SET_REFERRAL_COMMISSION_RATE", payload: number }
   | { type: "RESET_DEMO_BALANCE" };
 
 export const initialState: State = {
@@ -65,6 +67,7 @@ export const initialState: State = {
     { id: 2, type: 'Withdrawal', amount: 50, method: 'BTC', date: new Date(Date.now() - 86400000), status: 'Pending' },
     { id: 3, type: 'Deposit', amount: 200, method: 'Nagad', date: new Date(), status: 'Completed' },
   ],
+  referralCommissionRate: 5, // Default to 5%
 };
 
 export function gameReducer(state: State, action: Action): State {
@@ -152,6 +155,8 @@ export function gameReducer(state: State, action: Action): State {
       return { ...state, balance: state.balance - action.payload.amount, transactions: [newWithdrawal, ...state.transactions] };
     case "TOGGLE_GAME_MODE":
       return { ...state, gameMode: state.gameMode === 'REAL' ? 'DEMO' : 'REAL' };
+    case "SET_REFERRAL_COMMISSION_RATE":
+        return { ...state, referralCommissionRate: action.payload };
     case "RESET_DEMO_BALANCE":
         if (state.gameMode === 'DEMO') {
             return { ...state, demoBalance: 1000 };
