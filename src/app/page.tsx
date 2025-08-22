@@ -58,6 +58,7 @@ export type Action =
   | { type: "SET_REFERRAL_COMMISSION_RATE", payload: number }
   | { type: "RESET_DEMO_BALANCE" }
   | { type: "ADD_PAYMENT_METHOD"; payload: PaymentMethod & { type: string } }
+  | { type: "EDIT_PAYMENT_METHOD"; payload: { originalName: string, method: PaymentMethod, type: 'deposit' | 'withdrawal' } }
   | { type: "REMOVE_PAYMENT_METHOD"; payload: { name: string, type: 'deposit' | 'withdrawal' } };
 
 export const initialState: State = {
@@ -81,16 +82,16 @@ export const initialState: State = {
   ],
   referralCommissionRate: 5, // Default to 5%
   depositMethods: [
-    { name: 'USDT (TRC20)', address: 'TXYZ...ABCD', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto' },
-    { name: 'USDT (BEP20)', address: '0xABCD...WXYZ', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto' },
-    { name: 'USDT (ERC20)', address: '0x1234...ABCD', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto' },
-    { name: 'TON', address: 'TON_ADDRESS_HERE', qr: 'https://placehold.co/200x200.png', icon: '/crypto/ton.svg', group: 'crypto' },
-    { name: 'BTC', address: 'bc1q...', qr: 'https://placehold.co/200x200.png', icon: '/crypto/btc.svg', group: 'crypto' },
-    { name: 'TRX', address: 'TRX_ADDRESS_HERE', qr: 'https://placehold.co/200x200.png', icon: '/crypto/trx.svg', group: 'crypto' },
-    { name: 'BNB', address: 'bnb1...', qr: 'https://placehold.co/200x200.png', icon: '/crypto/bnb.svg', group: 'crypto' },
-    { name: 'Binance UID', address: 'Your Binance UID', qr: 'https://placehold.co/200x200.png', icon: '/crypto/bnb.svg', group: 'other' },
-    { name: 'Nagad', address: 'Your Nagad Number', qr: 'https://placehold.co/200x200.png', icon: null, group: 'other' },
-    { name: 'Bkash', address: 'Your Bkash Number', qr: 'https://placehold.co/200x200.png', icon: null, group: 'other' },
+    { name: 'USDT (TRC20)', address: 'TXYZ...ABCD', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto', addressPlaceholder: 'Your TRC20 Address' },
+    { name: 'USDT (BEP20)', address: '0xABCD...WXYZ', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto', addressPlaceholder: 'Your BEP20 Address' },
+    { name: 'USDT (ERC20)', address: '0x1234...ABCD', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto', addressPlaceholder: 'Your ERC20 Address' },
+    { name: 'TON', address: 'TON_ADDRESS_HERE', qr: 'https://placehold.co/200x200.png', icon: '/crypto/ton.svg', group: 'crypto', addressPlaceholder: 'Your TON Address' },
+    { name: 'BTC', address: 'bc1q...', qr: 'https://placehold.co/200x200.png', icon: '/crypto/btc.svg', group: 'crypto', addressPlaceholder: 'Your BTC Address' },
+    { name: 'TRX', address: 'TRX_ADDRESS_HERE', qr: 'https://placehold.co/200x200.png', icon: '/crypto/trx.svg', group: 'crypto', addressPlaceholder: 'Your TRX Address' },
+    { name: 'BNB', address: 'bnb1...', qr: 'https://placehold.co/200x200.png', icon: '/crypto/bnb.svg', group: 'crypto', addressPlaceholder: 'Your BNB Address' },
+    { name: 'Binance UID', address: 'Your Binance UID', qr: 'https://placehold.co/200x200.png', icon: '/crypto/bnb.svg', group: 'other', addressPlaceholder: 'Your Binance UID' },
+    { name: 'Nagad', address: 'Your Nagad Number', qr: 'https://placehold.co/200x200.png', icon: null, group: 'other', addressPlaceholder: 'Your Nagad Number' },
+    { name: 'Bkash', address: 'Your Bkash Number', qr: 'https://placehold.co/200x200.png', icon: null, group: 'other', addressPlaceholder: 'Your Bkash Number' },
   ],
   withdrawalMethods: [
     { name: 'USDT (TRC20)', icon: '/crypto/usdt.svg', addressPlaceholder: 'TRC20 Address', group: 'crypto' },
@@ -204,6 +205,13 @@ export function gameReducer(state: State, action: Action): State {
             return { ...state, depositMethods: [...state.depositMethods, newMethod] };
         }
         return { ...state, withdrawalMethods: [...state.withdrawalMethods, newMethod]};
+    case "EDIT_PAYMENT_METHOD": {
+        const { originalName, method, type } = action.payload;
+        if (type === 'deposit') {
+            return { ...state, depositMethods: state.depositMethods.map(m => m.name === originalName ? method : m) };
+        }
+        return { ...state, withdrawalMethods: state.withdrawalMethods.map(m => m.name === originalName ? method : m) };
+    }
     case "REMOVE_PAYMENT_METHOD":
         if (action.payload.type === 'deposit') {
             return { ...state, depositMethods: state.depositMethods.filter(m => m.name !== action.payload.name) };
@@ -266,5 +274,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
