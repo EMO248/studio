@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { gameReducer, initialState, PaymentMethod } from "@/app/page";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Users, Wallet, DollarSign, CheckCircle, XCircle, Clock, ArrowUpCircle, ArrowDownCircle, Percent, Trash, PlusCircle, CreditCard, Landmark, Pencil } from "lucide-react";
+import { Users, Wallet, DollarSign, CheckCircle, XCircle, Clock, ArrowUpCircle, ArrowDownCircle, Percent, Trash, PlusCircle, CreditCard, Landmark, Pencil, Settings } from "lucide-react";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 type WithdrawalStatus = "Pending" | "Approved" | "Rejected";
@@ -64,6 +64,8 @@ export default function AdminPage() {
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>(initialWithdrawals);
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
   const [commissionRate, setCommissionRate] = useState(state.referralCommissionRate);
+  const [minWithdrawal, setMinWithdrawal] = useState(state.minWithdrawal);
+  const [maxWithdrawal, setMaxWithdrawal] = useState(state.maxWithdrawal);
   const [isMounted, setIsMounted] = useState(false);
   const [methodToEdit, setMethodToEdit] = useState(emptyMethod);
   const [isMethodDialogOpen, setMethodDialogOpen] = useState(false);
@@ -107,6 +109,27 @@ export default function AdminPage() {
       });
     }
   }
+
+  const handleSetMinWithdrawal = () => {
+    const amount = parseFloat(minWithdrawal as any);
+    if (!isNaN(amount) && amount >= 0) {
+        dispatch({ type: 'SET_MIN_WITHDRAWAL', payload: amount });
+        toast({ title: 'Success', description: `Minimum withdrawal amount set to ${amount}.` });
+    } else {
+        toast({ title: 'Error', description: 'Please enter a valid amount.', variant: 'destructive' });
+    }
+  };
+
+  const handleSetMaxWithdrawal = () => {
+    const amount = parseFloat(maxWithdrawal as any);
+    if (!isNaN(amount) && amount > 0 && amount >= minWithdrawal) {
+        dispatch({ type: 'SET_MAX_WITHDRAWAL', payload: amount });
+        toast({ title: 'Success', description: `Maximum withdrawal amount set to ${amount}.` });
+    } else {
+        toast({ title: 'Error', description: 'Please enter a valid amount greater than the minimum.', variant: 'destructive' });
+    }
+  };
+
 
   const handleWithdrawalAction = (id: number, status: WithdrawalStatus) => {
     setWithdrawals(withdrawals.map(w => w.id === id ? { ...w, status } : w));
@@ -438,7 +461,41 @@ export default function AdminPage() {
             </DialogFooter>
         </DialogContent>
     </Dialog>
-
+    
+    <Card>
+        <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Settings className="h-5 w-5"/> Withdrawal Settings</CardTitle>
+            <CardDescription>Configure the minimum and maximum withdrawal amounts.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6 md:grid-cols-2">
+            <div className="space-y-2">
+                <Label htmlFor="min-withdrawal">Minimum Withdrawal</Label>
+                <div className="flex space-x-2">
+                    <Input
+                    id="min-withdrawal"
+                    type="number"
+                    value={minWithdrawal}
+                    onChange={(e) => setMinWithdrawal(parseFloat(e.target.value))}
+                    />
+                    <Button onClick={handleSetMinWithdrawal}>Save</Button>
+                </div>
+                <p className="text-xs text-muted-foreground">The minimum amount a user can withdraw.</p>
+            </div>
+             <div className="space-y-2">
+                <Label htmlFor="max-withdrawal">Maximum Withdrawal</Label>
+                <div className="flex space-x-2">
+                    <Input
+                    id="max-withdrawal"
+                    type="number"
+                    value={maxWithdrawal}
+                    onChange={(e) => setMaxWithdrawal(parseFloat(e.target.value))}
+                    />
+                    <Button onClick={handleSetMaxWithdrawal}>Save</Button>
+                </div>
+                <p className="text-xs text-muted-foreground">The maximum amount a user can withdraw.</p>
+            </div>
+        </CardContent>
+    </Card>
 
        <Card>
         <CardHeader>
@@ -547,3 +604,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    

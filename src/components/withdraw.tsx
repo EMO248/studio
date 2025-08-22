@@ -25,10 +25,12 @@ interface WithdrawDialogProps {
   balance: number;
   onWithdraw: (amount: number, method: string) => void;
   withdrawalMethods: PaymentMethod[];
+  minWithdrawal: number;
+  maxWithdrawal: number;
 }
 
 
-export function WithdrawDialog({ balance, onWithdraw, withdrawalMethods }: WithdrawDialogProps) {
+export function WithdrawDialog({ balance, onWithdraw, withdrawalMethods, minWithdrawal, maxWithdrawal }: WithdrawDialogProps) {
   const [open, setOpen] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState(10);
   const [address, setAddress] = useState("");
@@ -39,12 +41,12 @@ export function WithdrawDialog({ balance, onWithdraw, withdrawalMethods }: Withd
   const otherCurrencies = withdrawalMethods.filter(m => m.group === 'other');
 
   const handleWithdraw = () => {
-    if (withdrawAmount < 1) {
-        toast({ title: "Error", description: "Minimum withdrawal is 1 USDT.", variant: "destructive" });
+    if (withdrawAmount < minWithdrawal) {
+        toast({ title: "Error", description: `Minimum withdrawal is ${minWithdrawal} USDT.`, variant: "destructive" });
         return;
     }
-    if (withdrawAmount > 100) {
-        toast({ title: "Error", description: "Maximum withdrawal is 100 USDT.", variant: "destructive" });
+    if (withdrawAmount > maxWithdrawal) {
+        toast({ title: "Error", description: `Maximum withdrawal is ${maxWithdrawal} USDT.`, variant: "destructive" });
         return;
     }
     if (withdrawAmount > balance) {
@@ -77,8 +79,8 @@ export function WithdrawDialog({ balance, onWithdraw, withdrawalMethods }: Withd
             <Input id="amount" type="number" value={withdrawAmount} onChange={(e) => setWithdrawAmount(parseFloat(e.target.value))} />
         </div>
         <div className="text-xs text-muted-foreground space-y-1 text-center">
-            <p>Minimum Withdrawal: 1 USDT</p>
-            <p>Maximum Withdrawal: 100 USDT</p>
+            <p>Minimum Withdrawal: {minWithdrawal} USDT</p>
+            <p>Maximum Withdrawal: {maxWithdrawal} USDT</p>
             <p>Your balance: {balance.toFixed(2)} USDT</p>
         </div>
         <Button onClick={handleWithdraw} className="w-full">Withdraw</Button>

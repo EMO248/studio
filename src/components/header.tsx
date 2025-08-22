@@ -25,9 +25,11 @@ interface HeaderProps {
   transactions: UserTransaction[];
   depositMethods: PaymentMethod[];
   withdrawalMethods: PaymentMethod[];
+  minWithdrawal: number;
+  maxWithdrawal: number;
 }
 
-export function Header({ balance, onDeposit, onWithdraw, gameMode, onToggleMode, onResetDemo, transactions, depositMethods, withdrawalMethods }: HeaderProps) {
+export function Header({ balance, onDeposit, onWithdraw, gameMode, onToggleMode, onResetDemo, transactions, depositMethods, withdrawalMethods, minWithdrawal, maxWithdrawal }: HeaderProps) {
   return (
     <header className="container mx-auto px-4 py-4">
       <div className="flex justify-between items-center bg-gray-800/50 backdrop-blur-sm p-4 rounded-xl border border-purple-500/20">
@@ -58,7 +60,7 @@ export function Header({ balance, onDeposit, onWithdraw, gameMode, onToggleMode,
            ) : (
             <>
               <DepositDialog onDeposit={onDeposit} depositMethods={depositMethods} />
-              <WithdrawDialog balance={balance} onWithdraw={onWithdraw} withdrawalMethods={withdrawalMethods}/>
+              <WithdrawDialog balance={balance} onWithdraw={onWithdraw} withdrawalMethods={withdrawalMethods} minWithdrawal={minWithdrawal} maxWithdrawal={maxWithdrawal} />
             </>
            )}
             <Dialog>

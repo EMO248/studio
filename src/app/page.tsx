@@ -35,6 +35,8 @@ export interface State {
   nextCrashPoint: number | null;
   transactions: UserTransaction[];
   referralCommissionRate: number;
+  minWithdrawal: number;
+  maxWithdrawal: number;
   depositMethods: PaymentMethod[];
   withdrawalMethods: PaymentMethod[];
 }
@@ -59,7 +61,9 @@ export type Action =
   | { type: "RESET_DEMO_BALANCE" }
   | { type: "ADD_PAYMENT_METHOD"; payload: PaymentMethod & { type: string } }
   | { type: "EDIT_PAYMENT_METHOD"; payload: { originalName: string, method: PaymentMethod, type: 'deposit' | 'withdrawal' } }
-  | { type: "REMOVE_PAYMENT_METHOD"; payload: { name: string, type: 'deposit' | 'withdrawal' } };
+  | { type: "REMOVE_PAYMENT_METHOD"; payload: { name: string, type: 'deposit' | 'withdrawal' } }
+  | { type: "SET_MIN_WITHDRAWAL"; payload: number }
+  | { type: "SET_MAX_WITHDRAWAL"; payload: number };
 
 export const initialState: State = {
   gameState: "IDLE",
@@ -81,6 +85,8 @@ export const initialState: State = {
     { id: 3, type: 'Deposit', amount: 200, method: 'Nagad', date: new Date(), status: 'Completed' },
   ],
   referralCommissionRate: 5, // Default to 5%
+  minWithdrawal: 1,
+  maxWithdrawal: 100,
   depositMethods: [
     { name: 'USDT (TRC20)', address: 'TXYZ...ABCD', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto', addressPlaceholder: 'Your TRC20 Address' },
     { name: 'USDT (BEP20)', address: '0xABCD...WXYZ', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto', addressPlaceholder: 'Your BEP20 Address' },
@@ -217,6 +223,10 @@ export function gameReducer(state: State, action: Action): State {
             return { ...state, depositMethods: state.depositMethods.filter(m => m.name !== action.payload.name) };
         }
         return { ...state, withdrawalMethods: state.withdrawalMethods.filter(m => m.name !== action.payload.name) };
+    case "SET_MIN_WITHDRAWAL":
+        return { ...state, minWithdrawal: action.payload };
+    case "SET_MAX_WITHDRAWAL":
+        return { ...state, maxWithdrawal: action.payload };
     default:
       return state;
   }
@@ -267,6 +277,8 @@ export default function Home() {
         transactions={state.transactions}
         depositMethods={state.depositMethods}
         withdrawalMethods={state.withdrawalMethods}
+        minWithdrawal={state.minWithdrawal}
+        maxWithdrawal={state.maxWithdrawal}
       />
       <main className="flex-1 container mx-auto py-8 px-4 space-y-8">
         <GameView state={state} dispatch={dispatch} toast={toast} />
@@ -274,3 +286,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
