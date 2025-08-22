@@ -61,6 +61,8 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
       dispatch({ type: "SET_NEXT_CRASH_POINT", payload: prediction.crashPoint });
     } catch (error) {
       console.error("AI prediction failed, will use fallback for next game", error);
+      // Ensure we clear the prediction if the fetch fails
+      dispatch({ type: "SET_NEXT_CRASH_POINT", payload: null });
     } finally {
         isFetchingPrediction.current = false;
     }
@@ -68,22 +70,25 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
 
   // Game Loop
   useEffect(() => {
+    let timer: NodeJS.Timeout;
+
     if (state.gameState === "WAITING") {
       if (state.countdown <= 0.1) {
+        // Use prefetched crash point or generate a new one
         const crashPoint = state.nextCrashPoint ?? parseFloat((Math.random() * 9 + 1.1).toFixed(2));
-        dispatch({ type: "START_GAME", payload: { crashPoint, nextCrashPoint: null } });
+        dispatch({ type: "START_GAME", payload: { crashPoint } });
+        // Clear the used crash point and fetch the next one
+        dispatch({ type: "SET_NEXT_CRASH_POINT", payload: null });
         fetchNextCrashPoint();
-
       } else {
-         const timer = setTimeout(() => {
+         timer = setTimeout(() => {
             dispatch({ type: "TICK_COUNTDOWN" });
         }, 100);
-        return () => clearTimeout(timer);
       }
     }
     
     if (state.gameState === "PLAYING") {
-      let startTime = Date.now();
+      const startTime = Date.now();
       const loop = () => {
         const elapsedTime = (Date.now() - startTime) / 1000;
         const newMultiplier = Math.pow(1.06, elapsedTime);
@@ -112,20 +117,21 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
     }
 
     if (state.gameState === "CRASHED") {
-      const timer = setTimeout(() => dispatch({ type: "RESET" }), 3000);
-      return () => clearTimeout(timer);
+      timer = setTimeout(() => dispatch({ type: "RESET" }), 3000);
     }
     
     if(state.gameState === "IDLE") {
+        // Pre-fetch crash point for the very first game or if it's missing
         if(state.history.length > 0 && !state.nextCrashPoint && !isFetchingPrediction.current){
              fetchNextCrashPoint();
         }
     }
 
     return () => {
+        clearTimeout(timer);
         cancelAnimationFrame(animationFrameId);
     }
-  }, [state.gameState, state.countdown, state.nextCrashPoint, fetchNextCrashPoint, handleCashOut, toast, dispatch, state.history.length]);
+  }, [state.gameState, state.countdown, state.nextCrashPoint, fetchNextCrashPoint, handleCashOut, toast, dispatch]);
 
 
   return (

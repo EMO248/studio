@@ -27,8 +27,8 @@ export type Action =
   | { type: "SET_AUTO_WITHDRAW"; payload: number }
   | { type: "PLACE_BET" }
   | { type: "CANCEL_BET" }
-  | { type: "START_GAME"; payload: { crashPoint: number, nextCrashPoint?: number | null } }
-  | { type: "SET_NEXT_CRASH_POINT"; payload: number }
+  | { type: "START_GAME"; payload: { crashPoint: number } }
+  | { type: "SET_NEXT_CRASH_POINT"; payload: number | null }
   | { type: "UPDATE_MULTIPLIER"; payload: number }
   | { type: "CASH_OUT"; payload: number }
   | { type: "CRASH" }
@@ -78,7 +78,6 @@ export function gameReducer(state: State, action: Action): State {
         ...state,
         gameState: "PLAYING",
         crashPoint: action.payload.crashPoint,
-        nextCrashPoint: action.payload.nextCrashPoint !== undefined ? action.payload.nextCrashPoint : state.nextCrashPoint,
         multiplier: 1.0,
       };
     case "SET_NEXT_CRASH_POINT":
