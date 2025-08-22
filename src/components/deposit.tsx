@@ -18,30 +18,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Copy, Landmark, CreditCard } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
+import { PaymentMethod } from "@/app/page";
 
 interface DepositDialogProps {
   onDeposit: (amount: number, method: string) => void;
+  depositMethods: PaymentMethod[];
 }
 
-const cryptoCurrencies = [
-  { name: 'USDT (TRC20)', address: 'TXYZ...ABCD', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg' },
-  { name: 'USDT (BEP20)', address: '0xABCD...WXYZ', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg' },
-  { name: 'USDT (ERC20)', address: '0x1234...ABCD', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg' },
-  { name: 'TON', address: 'TON_ADDRESS_HERE', qr: 'https://placehold.co/200x200.png', icon: '/crypto/ton.svg' },
-  { name: 'BTC', address: 'bc1q...', qr: 'https://placehold.co/200x200.png', icon: '/crypto/btc.svg' },
-  { name: 'TRX', address: 'TRX_ADDRESS_HERE', qr: 'https://placehold.co/200x200.png', icon: '/crypto/trx.svg' },
-  { name: 'BNB', address: 'bnb1...', qr: 'https://placehold.co/200x200.png', icon: '/crypto/bnb.svg' },
-];
-
-const otherCurrencies = [
-    { name: 'Binance UID', address: 'Your Binance UID', qr: 'https://placehold.co/200x200.png', icon: '/crypto/bnb.svg' },
-    { name: 'Nagad', address: 'Your Nagad Number', qr: 'https://placehold.co/200x200.png', icon: null },
-    { name: 'Bkash', address: 'Your Bkash Number', qr: 'https://placehold.co/200x200.png', icon: null },
-];
-
-export function DepositDialog({ onDeposit }: DepositDialogProps) {
+export function DepositDialog({ onDeposit, depositMethods }: DepositDialogProps) {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
+
+  const cryptoCurrencies = depositMethods.filter(m => m.group === 'crypto');
+  const otherCurrencies = depositMethods.filter(m => m.group === 'other');
 
   const handleCopy = (address: string) => {
     navigator.clipboard.writeText(address);
@@ -59,16 +48,16 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
     setOpen(false);
   }
 
-  const renderCryptoContent = (currency: { name: string; address: string; qr: string; icon: string | null; }) => (
+  const renderCryptoContent = (currency: PaymentMethod) => (
     <div className="space-y-4 text-center">
         <div className="mx-auto" data-ai-hint="qr code">
-            <Image src={currency.qr} alt={`${currency.name} QR Code`} width={160} height={160} className="rounded-lg" />
+            <Image src={currency.qr!} alt={`${currency.name} QR Code`} width={160} height={160} className="rounded-lg" />
         </div>
         <div>
             <Label htmlFor="deposit-address" className="sr-only">Deposit Address</Label>
             <div className="relative">
                 <Input id="deposit-address" value={currency.address} readOnly className="pr-10 text-center font-mono text-sm" />
-                <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8" onClick={() => handleCopy(currency.address)}>
+                <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8" onClick={() => handleCopy(currency.address!)}>
                     <Copy className="h-4 w-4" />
                 </Button>
             </div>
@@ -82,7 +71,7 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
     </div>
   );
 
-  const renderOtherContent = (currency: { name: string; address: string; icon: string | null; }) => (
+  const renderOtherContent = (currency: PaymentMethod) => (
      <div className="space-y-4 text-center">
         <div className="flex items-center justify-center gap-2 font-bold text-lg">
             {currency.icon ? <Image src={currency.icon} width={24} height={24} alt={currency.name}/> : <CreditCard/>}
@@ -99,6 +88,43 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
         <Button onClick={() => handleSimulateDeposit(currency.name)}>Simulate Successful Deposit</Button>
     </div>
   );
+
+  const cryptoGroups = Array.from(new Set(cryptoCurrencies.map(c => c.name.startsWith("USDT") ? "USDT" : c.name)));
+  
+  const getCryptoSubTabs = () => {
+    const usdtCurrencies = cryptoCurrencies.filter(c => c.name.startsWith('USDT'));
+    const otherCrypto = cryptoCurrencies.filter(c => !c.name.startsWith('USDT'));
+    return (
+        <>
+            <Tabs defaultValue={usdtCurrencies[0]?.name} className="w-full">
+                <TabsList className="grid w-full grid-cols-4">
+                    {usdtCurrencies.slice(0, 3).map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name.replace('USDT ', '')}</TabsTrigger>)}
+                    {otherCrypto.length > 0 && <TabsTrigger value="OtherCrypto" className="text-xs px-1">More</TabsTrigger>}
+                </TabsList>
+                 {usdtCurrencies.map((currency) => (
+                    <TabsContent key={currency.name} value={currency.name} className="mt-4">
+                        {renderCryptoContent(currency)}
+                   </TabsContent>
+                ))}
+                {otherCrypto.length > 0 && 
+                    <TabsContent value="OtherCrypto" className="mt-4">
+                        <Tabs defaultValue={otherCrypto[0]?.name} className="w-full">
+                            <TabsList className={`grid w-full grid-cols-${Math.min(otherCrypto.length, 4)}`}>
+                                {otherCrypto.map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
+                            </TabsList>
+                            {otherCrypto.map((currency) => (
+                                <TabsContent key={currency.name} value={currency.name} className="mt-4">
+                                    {renderCryptoContent(currency)}
+                                </TabsContent>
+                            ))}
+                        </Tabs>
+                    </TabsContent>
+                }
+            </Tabs>
+        </>
+    );
+  };
+
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -117,37 +143,16 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
         </DialogHeader>
         <Tabs defaultValue="crypto" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="crypto">Crypto</TabsTrigger>
-                <TabsTrigger value="other">Other</TabsTrigger>
+                <TabsTrigger value="crypto" disabled={cryptoCurrencies.length === 0}>Crypto</TabsTrigger>
+                <TabsTrigger value="other" disabled={otherCurrencies.length === 0}>Other</TabsTrigger>
             </TabsList>
             <TabsContent value="crypto">
-                <Tabs defaultValue="USDT (TRC20)" className="w-full">
-                <TabsList className="grid w-full grid-cols-4">
-                    {cryptoCurrencies.slice(0, 3).map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name.replace('USDT ', '')}</TabsTrigger>)}
-                    <TabsTrigger value="OtherCrypto" className="text-xs px-1">More</TabsTrigger>
-                </TabsList>
-                {cryptoCurrencies.map((currency) => (
-                    <TabsContent key={currency.name} value={currency.name} className="mt-4">
-                        {renderCryptoContent(currency)}
-                   </TabsContent>
-                ))}
-                    <TabsContent value="OtherCrypto" className="mt-4">
-                        <Tabs defaultValue="TON" className="w-full">
-                            <TabsList className="grid w-full grid-cols-4">
-                                {cryptoCurrencies.slice(3).map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
-                            </TabsList>
-                            {cryptoCurrencies.slice(3).map((currency) => (
-                                <TabsContent key={currency.name} value={currency.name} className="mt-4">
-                                    {renderCryptoContent(currency)}
-                                </TabsContent>
-                            ))}
-                        </Tabs>
-                    </TabsContent>
-                </Tabs>
+               {cryptoCurrencies.length > 0 && getCryptoSubTabs()}
             </TabsContent>
             <TabsContent value="other">
-                <Tabs defaultValue="Binance UID" className="w-full">
-                    <TabsList className="grid w-full grid-cols-3">
+               {otherCurrencies.length > 0 && (
+                <Tabs defaultValue={otherCurrencies[0].name} className="w-full">
+                    <TabsList className={`grid w-full grid-cols-${Math.min(otherCurrencies.length, 3)}`}>
                       {otherCurrencies.map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
                     </TabsList>
                     {otherCurrencies.map((currency) => (
@@ -156,9 +161,12 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
                         </TabsContent>
                     ))}
                 </Tabs>
+               )}
             </TabsContent>
         </Tabs>
       </DialogContent>
     </Dialog>
   );
 }
+
+    

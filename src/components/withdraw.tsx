@@ -18,34 +18,25 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DollarSign, CreditCard } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
+import { PaymentMethod } from "@/app/page";
+
 
 interface WithdrawDialogProps {
   balance: number;
   onWithdraw: (amount: number, method: string) => void;
+  withdrawalMethods: PaymentMethod[];
 }
 
-const cryptoCurrencies = [
-  { name: 'USDT (TRC20)', icon: '/crypto/usdt.svg', addressPlaceholder: 'TRC20 Address' },
-  { name: 'USDT (BEP20)', icon: '/crypto/usdt.svg', addressPlaceholder: 'BEP20 Address' },
-  { name: 'USDT (ERC20)', icon: '/crypto/usdt.svg', addressPlaceholder: 'ERC20 Address' },
-  { name: 'TON', icon: '/crypto/ton.svg', addressPlaceholder: 'TON Address' },
-  { name: 'BTC', icon: '/crypto/btc.svg', addressPlaceholder: 'BTC Address' },
-  { name: 'TRX', icon: '/crypto/trx.svg', addressPlaceholder: 'TRX Address' },
-  { name: 'BNB', icon: '/crypto/bnb.svg', addressPlaceholder: 'BNB Address' },
-];
 
-const fiatCurrencies = [
-    { name: 'Binance UID', icon: '/crypto/bnb.svg', addressPlaceholder: 'Your Binance UID'},
-    { name: 'Nagad', icon: null, addressPlaceholder: 'Your Nagad Number'},
-    { name: 'Bkash', icon: null, addressPlaceholder: 'Your Bkash Number'},
-]
-
-export function WithdrawDialog({ balance, onWithdraw }: WithdrawDialogProps) {
+export function WithdrawDialog({ balance, onWithdraw, withdrawalMethods }: WithdrawDialogProps) {
   const [open, setOpen] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState(10);
   const [address, setAddress] = useState("");
   const [currentMethod, setCurrentMethod] = useState("USDT (TRC20)");
   const { toast } = useToast();
+
+  const cryptoCurrencies = withdrawalMethods.filter(m => m.group === 'crypto');
+  const otherCurrencies = withdrawalMethods.filter(m => m.group === 'other');
 
   const handleWithdraw = () => {
     if (withdrawAmount < 1) {
@@ -71,7 +62,7 @@ export function WithdrawDialog({ balance, onWithdraw }: WithdrawDialogProps) {
     setWithdrawAmount(10);
   }
 
-  const renderContent = (currency: {name: string, icon: string | null, addressPlaceholder: string}) => (
+  const renderContent = (currency: PaymentMethod) => (
     <div className="space-y-4">
         <div className="flex items-center justify-center gap-2 font-bold text-lg">
             {currency.icon ? <Image src={currency.icon} width={24} height={24} alt={currency.name}/> : <CreditCard/>}
@@ -99,6 +90,41 @@ export function WithdrawDialog({ balance, onWithdraw }: WithdrawDialogProps) {
     setAddress("");
   };
 
+  const getCryptoSubTabs = () => {
+    const usdtCurrencies = cryptoCurrencies.filter(c => c.name.startsWith('USDT'));
+    const otherCrypto = cryptoCurrencies.filter(c => !c.name.startsWith('USDT'));
+    return (
+        <>
+            <Tabs defaultValue={usdtCurrencies[0]?.name} className="w-full" onValueChange={handleTabChange}>
+                <TabsList className="grid w-full grid-cols-4">
+                    {usdtCurrencies.slice(0, 3).map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name.replace('USDT ','')}</TabsTrigger>)}
+                    {otherCrypto.length > 0 && <TabsTrigger value="OtherCrypto" className="text-xs px-1">Other</TabsTrigger>}
+                </TabsList>
+                    {usdtCurrencies.map((currency) => (
+                        <TabsContent key={currency.name} value={currency.name} className="mt-4">
+                            {renderContent(currency)}
+                        </TabsContent>
+                    ))}
+                {otherCrypto.length > 0 && 
+                <TabsContent value="OtherCrypto" className="mt-4">
+                     <Tabs defaultValue={otherCrypto[0]?.name} className="w-full" onValueChange={handleTabChange}>
+                        <TabsList className={`grid w-full grid-cols-${Math.min(otherCrypto.length, 4)}`}>
+                            {otherCrypto.map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
+                        </TabsList>
+                        {otherCrypto.map((currency) => (
+                            <TabsContent key={currency.name} value={currency.name} className="mt-4">
+                                {renderContent(currency)}
+                            </TabsContent>
+                        ))}
+                     </Tabs>
+                </TabsContent>
+                }
+            </Tabs>
+        </>
+    );
+  };
+
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -116,48 +142,30 @@ export function WithdrawDialog({ balance, onWithdraw }: WithdrawDialogProps) {
         </DialogHeader>
         <Tabs defaultValue="crypto" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="crypto">Crypto</TabsTrigger>
-                <TabsTrigger value="fiat">Other</TabsTrigger>
+                <TabsTrigger value="crypto" disabled={cryptoCurrencies.length === 0}>Crypto</TabsTrigger>
+                <TabsTrigger value="other" disabled={otherCurrencies.length === 0}>Other</TabsTrigger>
             </TabsList>
             <TabsContent value="crypto">
-                <Tabs defaultValue="USDT (TRC20)" className="w-full" onValueChange={handleTabChange}>
-                <TabsList className="grid w-full grid-cols-4">
-                    {cryptoCurrencies.slice(0, 3).map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name.replace('USDT ','')}</TabsTrigger>)}
-                    <TabsTrigger value="OtherCrypto" className="text-xs px-1">Other</TabsTrigger>
-                </TabsList>
-                    {cryptoCurrencies.map((currency) => (
-                        <TabsContent key={currency.name} value={currency.name} className="mt-4">
-                            {renderContent(currency)}
-                        </TabsContent>
-                    ))}
-                <TabsContent value="OtherCrypto" className="mt-4">
-                     <Tabs defaultValue="TON" className="w-full" onValueChange={handleTabChange}>
-                        <TabsList className="grid w-full grid-cols-4">
-                            {cryptoCurrencies.slice(3).map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
-                        </TabsList>
-                        {cryptoCurrencies.slice(3).map((currency) => (
-                            <TabsContent key={currency.name} value={currency.name} className="mt-4">
-                                {renderContent(currency)}
-                            </TabsContent>
-                        ))}
-                     </Tabs>
-                </TabsContent>
-                </Tabs>
+               {cryptoCurrencies.length > 0 && getCryptoSubTabs()}
             </TabsContent>
-            <TabsContent value="fiat">
-                <Tabs defaultValue="Binance UID" className="w-full" onValueChange={handleTabChange}>
-                    <TabsList className="grid w-full grid-cols-3">
-                      {fiatCurrencies.map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
+            <TabsContent value="other">
+                {otherCurrencies.length > 0 && 
+                <Tabs defaultValue={otherCurrencies[0].name} className="w-full" onValueChange={handleTabChange}>
+                    <TabsList className={`grid w-full grid-cols-${Math.min(otherCurrencies.length, 3)}`}>
+                      {otherCurrencies.map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
                     </TabsList>
-                    {fiatCurrencies.map((currency) => (
+                    {otherCurrencies.map((currency) => (
                         <TabsContent key={currency.name} value={currency.name} className="mt-4">
                            {renderContent(currency)}
                         </TabsContent>
                     ))}
                 </Tabs>
+                }
             </TabsContent>
         </Tabs>
       </DialogContent>
     </Dialog>
   );
 }
+
+    

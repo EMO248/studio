@@ -11,6 +11,7 @@ import { Button } from "./ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "./ui/dialog"
 import { UserTransaction, UserTransactionHistory } from "./user-transaction-history"
 import { ReferralDialog } from "./referral-dialog"
+import { PaymentMethod } from "@/app/page"
 
 type GameMode = "DEMO" | "REAL";
 
@@ -22,9 +23,11 @@ interface HeaderProps {
   onToggleMode: () => void;
   onResetDemo: () => void;
   transactions: UserTransaction[];
+  depositMethods: PaymentMethod[];
+  withdrawalMethods: PaymentMethod[];
 }
 
-export function Header({ balance, onDeposit, onWithdraw, gameMode, onToggleMode, onResetDemo, transactions }: HeaderProps) {
+export function Header({ balance, onDeposit, onWithdraw, gameMode, onToggleMode, onResetDemo, transactions, depositMethods, withdrawalMethods }: HeaderProps) {
   return (
     <header className="container mx-auto px-4 py-4">
       <div className="flex justify-between items-center bg-gray-800/50 backdrop-blur-sm p-4 rounded-xl border border-purple-500/20">
@@ -54,8 +57,8 @@ export function Header({ balance, onDeposit, onWithdraw, gameMode, onToggleMode,
               </Button>
            ) : (
             <>
-              <DepositDialog onDeposit={onDeposit} />
-              <WithdrawDialog balance={balance} onWithdraw={onWithdraw} />
+              <DepositDialog onDeposit={onDeposit} depositMethods={depositMethods} />
+              <WithdrawDialog balance={balance} onWithdraw={onWithdraw} withdrawalMethods={withdrawalMethods}/>
             </>
            )}
             <Dialog>
@@ -96,3 +99,5 @@ export function Header({ balance, onDeposit, onWithdraw, gameMode, onToggleMode,
     </header>
   )
 }
+
+    

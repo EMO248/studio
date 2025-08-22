@@ -11,7 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import { gameReducer, initialState } from "@/app/page";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Users, Wallet, DollarSign, CheckCircle, XCircle, Clock, ArrowUpCircle, ArrowDownCircle, Percent } from "lucide-react";
+import { Users, Wallet, DollarSign, CheckCircle, XCircle, Clock, ArrowUpCircle, ArrowDownCircle, Percent, Trash, PlusCircle, CreditCard, Landmark } from "lucide-react";
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 type WithdrawalStatus = "Pending" | "Approved" | "Rejected";
 
@@ -63,6 +64,9 @@ export default function AdminPage() {
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
   const [commissionRate, setCommissionRate] = useState(state.referralCommissionRate);
   const [isMounted, setIsMounted] = useState(false);
+  const [newMethod, setNewMethod] = useState({ type: 'crypto', name: '', address: '', icon: '', group: 'crypto', addressPlaceholder: '' });
+  const [isAddMethodOpen, setAddMethodOpen] = useState(false);
+
 
   useEffect(() => {
     setIsMounted(true);
@@ -123,6 +127,22 @@ export default function AdminPage() {
         default:
             return 'secondary';
     }
+  }
+
+  const handleAddMethod = () => {
+    if (!newMethod.name) {
+      toast({ title: 'Error', description: 'Method name is required.', variant: 'destructive'});
+      return;
+    }
+    dispatch({ type: 'ADD_PAYMENT_METHOD', payload: newMethod });
+    toast({ title: 'Success', description: `${newMethod.name} added.`});
+    setNewMethod({ type: 'crypto', name: '', address: '', icon: '', group: 'crypto', addressPlaceholder: '' });
+    setAddMethodOpen(false);
+  }
+
+  const handleRemoveMethod = (name: string, type: 'deposit' | 'withdrawal') => {
+      dispatch({ type: 'REMOVE_PAYMENT_METHOD', payload: { name, type }});
+      toast({ title: 'Success', description: `${name} removed.`});
   }
 
   if (!isMounted) {
@@ -279,6 +299,118 @@ export default function AdminPage() {
           </CardContent>
         </Card>
       </div>
+
+       <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>Payment Method Management</CardTitle>
+            <CardDescription>Add or remove deposit and withdrawal options.</CardDescription>
+          </div>
+            <Dialog open={isAddMethodOpen} onOpenChange={setAddMethodOpen}>
+                <DialogTrigger asChild>
+                     <Button><PlusCircle className="mr-2 h-4 w-4" /> Add Method</Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Add New Payment Method</DialogTitle>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="method-type" className="text-right">Type</Label>
+                            <select id="method-type" value={newMethod.type} onChange={(e) => setNewMethod({...newMethod, type: e.target.value})} className="col-span-3 bg-input border rounded-md p-2">
+                                <option value="deposit">Deposit</option>
+                                <option value="withdrawal">Withdrawal</option>
+                            </select>
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="method-name" className="text-right">Name</Label>
+                            <Input id="method-name" value={newMethod.name} onChange={(e) => setNewMethod({...newMethod, name: e.target.value})} className="col-span-3" placeholder="e.g. USDT (TRC20)" />
+                        </div>
+                         <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="method-group" className="text-right">Group</Label>
+                             <select id="method-group" value={newMethod.group} onChange={(e) => setNewMethod({...newMethod, group: e.target.value})} className="col-span-3 bg-input border rounded-md p-2">
+                                <option value="crypto">Crypto</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                         <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="method-address" className="text-right">Address / Info</Label>
+                            <Input id="method-address" value={newMethod.address} onChange={(e) => setNewMethod({...newMethod, address: e.target.value})} className="col-span-3" placeholder="e.g. TXYZ... or Your Bkash Number"/>
+                        </div>
+                         <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="method-placeholder" className="text-right">Placeholder</Label>
+                            <Input id="method-placeholder" value={newMethod.addressPlaceholder} onChange={(e) => setNewMethod({...newMethod, addressPlaceholder: e.target.value})} className="col-span-3" placeholder="e.g. Your TRC20 Address"/>
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="method-icon" className="text-right">Icon Path</Label>
+                            <Input id="method-icon" value={newMethod.icon} onChange={(e) => setNewMethod({...newMethod, icon: e.target.value})} className="col-span-3" placeholder="e.g. /crypto/usdt.svg" />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button onClick={handleAddMethod}>Add Method</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </CardHeader>
+        <CardContent className="grid gap-6 md:grid-cols-2">
+            <div>
+                 <h3 className="font-semibold flex items-center gap-2 mb-2"><Landmark className="h-5 w-5"/> Deposit Methods</h3>
+                 <div className="rounded-md border">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Name</TableHead>
+                                <TableHead>Group</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {state.depositMethods.map(method => (
+                                <TableRow key={method.name}>
+                                    <TableCell>{method.name}</TableCell>
+                                    <TableCell className="capitalize">{method.group}</TableCell>
+                                    <TableCell className="text-right">
+                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveMethod(method.name, 'deposit')}>
+                                            <Trash className="h-4 w-4" />
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                 </div>
+            </div>
+            <div>
+                 <h3 className="font-semibold flex items-center gap-2 mb-2"><CreditCard className="h-5 w-5"/> Withdrawal Methods</h3>
+                 <div className="rounded-md border">
+                     <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Name</TableHead>
+                                <TableHead>Group</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                             {state.withdrawalMethods.map(method => (
+                                <TableRow key={method.name}>
+                                    <TableCell>{method.name}</TableCell>
+                                    <TableCell className="capitalize">{method.group}</TableCell>
+                                    <TableCell className="text-right">
+                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveMethod(method.name, 'withdrawal')}>
+                                            <Trash className="h-4 w-4" />
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                 </div>
+            </div>
+        </CardContent>
+      </Card>
+
+
        <Card>
         <CardHeader>
           <CardTitle>Withdrawal Requests</CardTitle>
@@ -386,3 +518,5 @@ export default function AdminPage() {
     </div>
   );
 }
+
+    

@@ -10,6 +10,14 @@ import { UserTransaction, UserTransactionHistory } from "@/components/user-trans
 type GameState = "IDLE" | "WAITING" | "PLAYING" | "CRASHED";
 type GameMode = "DEMO" | "REAL";
 
+export type PaymentMethod = {
+  name: string;
+  address?: string;
+  qr?: string;
+  icon: string | null;
+  group: 'crypto' | 'other';
+  addressPlaceholder?: string;
+}
 
 export interface State {
   gameState: GameState;
@@ -27,6 +35,8 @@ export interface State {
   nextCrashPoint: number | null;
   transactions: UserTransaction[];
   referralCommissionRate: number;
+  depositMethods: PaymentMethod[];
+  withdrawalMethods: PaymentMethod[];
 }
 
 export type Action =
@@ -46,7 +56,9 @@ export type Action =
   | { type: "WITHDRAW"; payload: { amount: number, method: string } }
   | { type: "TOGGLE_GAME_MODE" }
   | { type: "SET_REFERRAL_COMMISSION_RATE", payload: number }
-  | { type: "RESET_DEMO_BALANCE" };
+  | { type: "RESET_DEMO_BALANCE" }
+  | { type: "ADD_PAYMENT_METHOD"; payload: PaymentMethod & { type: string } }
+  | { type: "REMOVE_PAYMENT_METHOD"; payload: { name: string, type: 'deposit' | 'withdrawal' } };
 
 export const initialState: State = {
   gameState: "IDLE",
@@ -68,6 +80,30 @@ export const initialState: State = {
     { id: 3, type: 'Deposit', amount: 200, method: 'Nagad', date: new Date(), status: 'Completed' },
   ],
   referralCommissionRate: 5, // Default to 5%
+  depositMethods: [
+    { name: 'USDT (TRC20)', address: 'TXYZ...ABCD', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto' },
+    { name: 'USDT (BEP20)', address: '0xABCD...WXYZ', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto' },
+    { name: 'USDT (ERC20)', address: '0x1234...ABCD', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg', group: 'crypto' },
+    { name: 'TON', address: 'TON_ADDRESS_HERE', qr: 'https://placehold.co/200x200.png', icon: '/crypto/ton.svg', group: 'crypto' },
+    { name: 'BTC', address: 'bc1q...', qr: 'https://placehold.co/200x200.png', icon: '/crypto/btc.svg', group: 'crypto' },
+    { name: 'TRX', address: 'TRX_ADDRESS_HERE', qr: 'https://placehold.co/200x200.png', icon: '/crypto/trx.svg', group: 'crypto' },
+    { name: 'BNB', address: 'bnb1...', qr: 'https://placehold.co/200x200.png', icon: '/crypto/bnb.svg', group: 'crypto' },
+    { name: 'Binance UID', address: 'Your Binance UID', qr: 'https://placehold.co/200x200.png', icon: '/crypto/bnb.svg', group: 'other' },
+    { name: 'Nagad', address: 'Your Nagad Number', qr: 'https://placehold.co/200x200.png', icon: null, group: 'other' },
+    { name: 'Bkash', address: 'Your Bkash Number', qr: 'https://placehold.co/200x200.png', icon: null, group: 'other' },
+  ],
+  withdrawalMethods: [
+    { name: 'USDT (TRC20)', icon: '/crypto/usdt.svg', addressPlaceholder: 'TRC20 Address', group: 'crypto' },
+    { name: 'USDT (BEP20)', icon: '/crypto/usdt.svg', addressPlaceholder: 'BEP20 Address', group: 'crypto' },
+    { name: 'USDT (ERC20)', icon: '/crypto/usdt.svg', addressPlaceholder: 'ERC20 Address', group: 'crypto' },
+    { name: 'TON', icon: '/crypto/ton.svg', addressPlaceholder: 'TON Address', group: 'crypto' },
+    { name: 'BTC', icon: '/crypto/btc.svg', addressPlaceholder: 'BTC Address', group: 'crypto' },
+    { name: 'TRX', icon: '/crypto/trx.svg', addressPlaceholder: 'TRX Address', group: 'crypto' },
+    { name: 'BNB', icon: '/crypto/bnb.svg', addressPlaceholder: 'BNB Address', group: 'crypto' },
+    { name: 'Binance UID', icon: '/crypto/bnb.svg', addressPlaceholder: 'Your Binance UID', group: 'other' },
+    { name: 'Nagad', icon: null, addressPlaceholder: 'Your Nagad Number', group: 'other' },
+    { name: 'Bkash', icon: null, addressPlaceholder: 'Your Bkash Number', group: 'other' },
+  ]
 };
 
 export function gameReducer(state: State, action: Action): State {
@@ -162,6 +198,17 @@ export function gameReducer(state: State, action: Action): State {
             return { ...state, demoBalance: 1000 };
         }
         return state;
+    case "ADD_PAYMENT_METHOD":
+        const { type, ...newMethod } = action.payload;
+        if (type === 'deposit') {
+            return { ...state, depositMethods: [...state.depositMethods, newMethod] };
+        }
+        return { ...state, withdrawalMethods: [...state.withdrawalMethods, newMethod]};
+    case "REMOVE_PAYMENT_METHOD":
+        if (action.payload.type === 'deposit') {
+            return { ...state, depositMethods: state.depositMethods.filter(m => m.name !== action.payload.name) };
+        }
+        return { ...state, withdrawalMethods: state.withdrawalMethods.filter(m => m.name !== action.payload.name) };
     default:
       return state;
   }
@@ -210,6 +257,8 @@ export default function Home() {
             toast({ title: "Demo Balance Reset", description: "Your demo balance has been reset to 1,000." });
         }}
         transactions={state.transactions}
+        depositMethods={state.depositMethods}
+        withdrawalMethods={state.withdrawalMethods}
       />
       <main className="flex-1 container mx-auto py-8 px-4 space-y-8">
         <GameView state={state} dispatch={dispatch} toast={toast} />
@@ -217,3 +266,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
