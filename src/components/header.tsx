@@ -13,8 +13,8 @@ type GameMode = "DEMO" | "REAL";
 
 interface HeaderProps {
   balance: number;
-  onDeposit: (amount: number) => void;
-  onWithdraw: (amount: number) => void;
+  onDeposit: (amount: number, method: string) => void;
+  onWithdraw: (amount: number, method: string) => void;
   gameMode: GameMode;
   onToggleMode: () => void;
   onResetDemo: () => void;

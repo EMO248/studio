@@ -20,7 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 
 interface DepositDialogProps {
-  onDeposit: (amount: number) => void;
+  onDeposit: (amount: number, method: string) => void;
 }
 
 const cryptoCurrencies = [
@@ -51,8 +51,8 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
     });
   };
 
-  const handleSimulateDeposit = () => {
-    onDeposit(100); // Simulate depositing 100
+  const handleSimulateDeposit = (method: string) => {
+    onDeposit(100, method); // Simulate depositing 100
     setOpen(false);
   }
 
@@ -75,7 +75,7 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
             <p>Maximum Deposit: No limit</p>
             <p>Please send only {currency.name} to this address.</p>
         </div>
-        <Button onClick={handleSimulateDeposit}>I have deposited</Button>
+        <Button onClick={() => handleSimulateDeposit(currency.name)}>I have deposited</Button>
     </div>
   );
 
@@ -93,7 +93,7 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
             <p>Maximum Deposit: No limit</p>
             <p>Please contact support after making a deposit.</p>
         </div>
-        <Button onClick={handleSimulateDeposit}>I have deposited</Button>
+        <Button onClick={() => handleSimulateDeposit(currency.name)}>I have deposited</Button>
     </div>
   );
 

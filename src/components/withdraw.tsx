@@ -21,7 +21,7 @@ import Image from "next/image";
 
 interface WithdrawDialogProps {
   balance: number;
-  onWithdraw: (amount: number) => void;
+  onWithdraw: (amount: number, method: string) => void;
 }
 
 const cryptoCurrencies = [
@@ -44,6 +44,7 @@ export function WithdrawDialog({ balance, onWithdraw }: WithdrawDialogProps) {
   const [open, setOpen] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState(10);
   const [address, setAddress] = useState("");
+  const [currentMethod, setCurrentMethod] = useState("USDT (TRC20)");
   const { toast } = useToast();
 
   const handleWithdraw = () => {
@@ -64,7 +65,7 @@ export function WithdrawDialog({ balance, onWithdraw }: WithdrawDialogProps) {
         return;
     }
 
-    onWithdraw(withdrawAmount);
+    onWithdraw(withdrawAmount, currentMethod);
     setOpen(false);
     setAddress("");
     setWithdrawAmount(10);
@@ -93,6 +94,11 @@ export function WithdrawDialog({ balance, onWithdraw }: WithdrawDialogProps) {
     </div>
   )
 
+  const handleTabChange = (value: string) => {
+    setCurrentMethod(value);
+    setAddress("");
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -114,7 +120,7 @@ export function WithdrawDialog({ balance, onWithdraw }: WithdrawDialogProps) {
                 <TabsTrigger value="fiat">Other</TabsTrigger>
             </TabsList>
             <TabsContent value="crypto">
-                <Tabs defaultValue="USDT (TRC20)" className="w-full">
+                <Tabs defaultValue="USDT (TRC20)" className="w-full" onValueChange={handleTabChange}>
                 <TabsList className="grid w-full grid-cols-4">
                     {cryptoCurrencies.slice(0, 3).map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name.replace('USDT ','')}</TabsTrigger>)}
                     <TabsTrigger value="OtherCrypto" className="text-xs px-1">Other</TabsTrigger>
@@ -125,7 +131,7 @@ export function WithdrawDialog({ balance, onWithdraw }: WithdrawDialogProps) {
                         </TabsContent>
                     ))}
                 <TabsContent value="OtherCrypto" className="mt-4">
-                     <Tabs defaultValue="TON" className="w-full">
+                     <Tabs defaultValue="TON" className="w-full" onValueChange={handleTabChange}>
                         <TabsList className="grid w-full grid-cols-4">
                             {cryptoCurrencies.slice(3).map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
                         </TabsList>
@@ -139,7 +145,7 @@ export function WithdrawDialog({ balance, onWithdraw }: WithdrawDialogProps) {
                 </Tabs>
             </TabsContent>
             <TabsContent value="fiat">
-                <Tabs defaultValue="Binance UID" className="w-full">
+                <Tabs defaultValue="Binance UID" className="w-full" onValueChange={handleTabChange}>
                     <TabsList className="grid w-full grid-cols-3">
                       {fiatCurrencies.map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
                     </TabsList>

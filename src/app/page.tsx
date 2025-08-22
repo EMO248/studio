@@ -5,6 +5,7 @@ import { useReducer } from "react";
 import { GameView } from "@/components/game/game-view";
 import { Header } from "@/components/header";
 import { useToast } from "@/hooks/use-toast";
+import { UserTransactionHistory, UserTransaction } from "@/components/user-transaction-history";
 
 type GameState = "IDLE" | "WAITING" | "PLAYING" | "CRASHED";
 type GameMode = "DEMO" | "REAL";
@@ -24,6 +25,7 @@ export interface State {
   hasBet: boolean;
   gameHash: string;
   nextCrashPoint: number | null;
+  transactions: UserTransaction[];
 }
 
 export type Action =
@@ -38,8 +40,8 @@ export type Action =
   | { type: "CRASH" }
   | { type: "RESET" }
   | { type: "TICK_COUNTDOWN" }
-  | { type: "DEPOSIT"; payload: number }
-  | { type: "WITHDRAW"; payload: number }
+  | { type: "DEPOSIT"; payload: { amount: number, method: string } }
+  | { type: "WITHDRAW"; payload: { amount: number, method: string } }
   | { type: "TOGGLE_GAME_MODE" }
   | { type: "RESET_DEMO_BALANCE" };
 
@@ -57,6 +59,11 @@ export const initialState: State = {
   hasBet: false,
   gameHash: "ab12cdef34...",
   nextCrashPoint: null,
+  transactions: [
+    { id: 1, type: 'Deposit', amount: 100, method: 'USDT (TRC20)', date: new Date(Date.now() - 86400000 * 2), status: 'Completed' },
+    { id: 2, type: 'Withdrawal', amount: 50, method: 'BTC', date: new Date(Date.now() - 86400000), status: 'Pending' },
+    { id: 3, type: 'Deposit', amount: 200, method: 'Nagad', date: new Date(), status: 'Completed' },
+  ],
 };
 
 export function gameReducer(state: State, action: Action): State {
@@ -120,10 +127,26 @@ export function gameReducer(state: State, action: Action): State {
     case "TICK_COUNTDOWN":
        return { ...state, countdown: state.countdown - 0.1 };
     case "DEPOSIT":
-      return { ...state, balance: state.balance + action.payload };
+        const newDeposit: UserTransaction = {
+            id: state.transactions.length + 1,
+            type: 'Deposit',
+            amount: action.payload.amount,
+            method: action.payload.method,
+            date: new Date(),
+            status: 'Completed'
+        };
+      return { ...state, balance: state.balance + action.payload.amount, transactions: [newDeposit, ...state.transactions] };
     case "WITHDRAW":
-      if (state.balance < action.payload) return state;
-      return { ...state, balance: state.balance - action.payload };
+      if (state.balance < action.payload.amount) return state;
+       const newWithdrawal: UserTransaction = {
+            id: state.transactions.length + 1,
+            type: 'Withdrawal',
+            amount: action.payload.amount,
+            method: action.payload.method,
+            date: new Date(),
+            status: 'Pending'
+        };
+      return { ...state, balance: state.balance - action.payload.amount, transactions: [newWithdrawal, ...state.transactions] };
     case "TOGGLE_GAME_MODE":
       return { ...state, gameMode: state.gameMode === 'REAL' ? 'DEMO' : 'REAL' };
     case "RESET_DEMO_BALANCE":
@@ -140,15 +163,15 @@ export default function Home() {
   const [state, dispatch] = useReducer(gameReducer, initialState);
   const { toast } = useToast();
 
-  const handleDeposit = (amount: number) => {
-    dispatch({ type: 'DEPOSIT', payload: amount });
+  const handleDeposit = (amount: number, method: string) => {
+    dispatch({ type: 'DEPOSIT', payload: { amount, method } });
     toast({
         title: "Deposit Successful",
         description: `You have deposited ${amount.toFixed(2)}.`,
     });
   }
 
-  const handleWithdraw = (amount: number) => {
+  const handleWithdraw = (amount: number, method: string) => {
     if (amount > state.balance) {
       toast({
         title: "Withdrawal Failed",
@@ -157,10 +180,10 @@ export default function Home() {
       });
       return;
     }
-    dispatch({ type: 'WITHDRAW', payload: amount });
+    dispatch({ type: 'WITHDRAW', payload: {amount, method} });
     toast({
-        title: "Withdrawal Successful",
-        description: `You have withdrawn ${amount.toFixed(2)}.`,
+        title: "Withdrawal Request Submitted",
+        description: `Your request to withdraw ${amount.toFixed(2)} is being processed.`,
     });
   }
 
@@ -179,8 +202,9 @@ export default function Home() {
             toast({ title: "Demo Balance Reset", description: "Your demo balance has been reset to 1,000." });
         }}
       />
-      <main className="flex-1 container mx-auto py-8 px-4">
+      <main className="flex-1 container mx-auto py-8 px-4 space-y-8">
         <GameView state={state} dispatch={dispatch} toast={toast} />
+        <UserTransactionHistory transactions={state.transactions} />
       </main>
     </div>
   );
