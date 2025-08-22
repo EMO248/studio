@@ -1,12 +1,120 @@
+
+"use client";
+
+import { useReducer } from "react";
 import { GameView } from "@/components/game/game-view";
 import { Header } from "@/components/header";
+import { useToast } from "@/hooks/use-toast";
+
+type GameState = "IDLE" | "WAITING" | "PLAYING" | "CRASHED";
+
+export interface State {
+  gameState: GameState;
+  balance: number;
+  betAmount: number;
+  autoWithdraw: number;
+  history: number[];
+  multiplier: number;
+  crashPoint: number | null;
+  countdown: number;
+  hasBet: boolean;
+  gameHash: string;
+}
+
+export type Action =
+  | { type: "SET_BET_AMOUNT"; payload: number }
+  | { type: "SET_AUTO_WITHDRAW"; payload: number }
+  | { type: "PLACE_BET" }
+  | { type: "CANCEL_BET" }
+  | { type: "START_GAME"; payload: number }
+  | { type: "UPDATE_MULTIPLIER"; payload: number }
+  | { type: "CASH_OUT"; payload: number }
+  | { type: "CRASH" }
+  | { type: "RESET" }
+  | { type: "TICK_COUNTDOWN" };
+
+export const initialState: State = {
+  gameState: "IDLE",
+  balance: 1000,
+  betAmount: 10,
+  autoWithdraw: 2.0,
+  history: [1.23, 2.45, 1.01, 5.67, 3.14, 10.2, 1.0, 2.1, 4.3],
+  multiplier: 1.0,
+  crashPoint: null,
+  countdown: 5,
+  hasBet: false,
+  gameHash: "ab12cdef34...",
+};
+
+export function gameReducer(state: State, action: Action): State {
+  switch (action.type) {
+    case "SET_BET_AMOUNT":
+      return { ...state, betAmount: action.payload };
+    case "SET_AUTO_WITHDRAW":
+      return { ...state, autoWithdraw: action.payload };
+    case "PLACE_BET":
+      if (state.balance < state.betAmount) return state;
+      return {
+        ...state,
+        gameState: "WAITING",
+        balance: state.balance - state.betAmount,
+        hasBet: true,
+        countdown: 5,
+      };
+    case "CANCEL_BET":
+      return {
+        ...state,
+        gameState: "IDLE",
+        balance: state.balance + state.betAmount,
+        hasBet: false
+      };
+    case "START_GAME":
+      return {
+        ...state,
+        gameState: "PLAYING",
+        crashPoint: action.payload,
+        multiplier: 1.0,
+      };
+    case "UPDATE_MULTIPLIER":
+      return { ...state, multiplier: action.payload };
+    case "CASH_OUT":
+      return {
+        ...state,
+        balance: state.balance + state.betAmount * action.payload,
+        hasBet: false,
+      };
+    case "CRASH":
+      const newHistory = [state.crashPoint!, ...state.history].slice(0, 15);
+      return {
+        ...state,
+        gameState: "CRASHED",
+        hasBet: false,
+        history: newHistory,
+      };
+    case "RESET":
+      return {
+        ...state,
+        gameState: "IDLE",
+        multiplier: 1.0,
+        crashPoint: null,
+        gameHash: `${Math.random().toString(36).substring(2, 15)}...`,
+      };
+    case "TICK_COUNTDOWN":
+       return { ...state, countdown: state.countdown - 0.1 };
+    default:
+      return state;
+  }
+}
 
 export default function Home() {
+  const [state, dispatch] = useReducer(gameReducer, initialState);
+  const { toast } = useToast();
+
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground font-headline">
-      <Header />
+      <Header balance={state.balance} />
       <main className="flex-1 container mx-auto py-8 px-4">
-        <GameView />
+        <GameView state={state} dispatch={dispatch} toast={toast} />
       </main>
     </div>
   );

@@ -1,9 +1,10 @@
+
 "use client"
 
 import { Bot, User, Wallet } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
 
-export function Header() {
+export function Header({ balance }: { balance: number }) {
   return (
     <header className="container mx-auto px-4 py-4">
       <div className="flex justify-between items-center bg-card/30 backdrop-blur-sm p-4 rounded-xl border border-primary/20">
@@ -15,7 +16,7 @@ export function Header() {
         </div>
         <div className="flex items-center gap-4">
           <div className="text-right hidden sm:block">
-            <p className="font-bold text-lg">1,000.00</p>
+            <p className="font-bold text-lg">{balance.toFixed(2)}</p>
             <p className="text-xs text-muted-foreground">Balance</p>
           </div>
           <div className="flex items-center gap-2 p-2 rounded-full bg-secondary">
