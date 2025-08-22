@@ -61,7 +61,6 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
       dispatch({ type: "SET_NEXT_CRASH_POINT", payload: prediction.crashPoint });
     } catch (error) {
       console.error("AI prediction failed, will use fallback for next game", error);
-      // Ensure we clear the prediction if the fetch fails
       dispatch({ type: "SET_NEXT_CRASH_POINT", payload: null });
     } finally {
         isFetchingPrediction.current = false;
@@ -74,10 +73,8 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
 
     if (state.gameState === "WAITING") {
       if (state.countdown <= 0.1) {
-        // Use prefetched crash point or generate a new one
         const crashPoint = state.nextCrashPoint ?? parseFloat((Math.random() * 9 + 1.1).toFixed(2));
         dispatch({ type: "START_GAME", payload: { crashPoint } });
-        // Clear the used crash point and fetch the next one
         dispatch({ type: "SET_NEXT_CRASH_POINT", payload: null });
         fetchNextCrashPoint();
       } else {
@@ -121,7 +118,6 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
     }
     
     if(state.gameState === "IDLE") {
-        // Pre-fetch crash point for the very first game or if it's missing
         if(state.history.length > 0 && !state.nextCrashPoint && !isFetchingPrediction.current){
              fetchNextCrashPoint();
         }
