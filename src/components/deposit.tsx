@@ -51,8 +51,11 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
     });
   };
 
+  // This simulates a successful deposit for the demo.
+  // In a real app, this would be triggered by a webhook from a payment processor.
   const handleSimulateDeposit = (method: string) => {
-    onDeposit(100, method); // Simulate depositing 100
+    const randomAmount = Math.floor(Math.random() * (500 - 50 + 1)) + 50;
+    onDeposit(randomAmount, method);
     setOpen(false);
   }
 
@@ -75,7 +78,7 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
             <p>Maximum Deposit: No limit</p>
             <p>Please send only {currency.name} to this address.</p>
         </div>
-        <Button onClick={() => handleSimulateDeposit(currency.name)}>I have deposited</Button>
+        <Button onClick={() => handleSimulateDeposit(currency.name)}>Simulate Successful Deposit</Button>
     </div>
   );
 
@@ -93,7 +96,7 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
             <p>Maximum Deposit: No limit</p>
             <p>Please contact support after making a deposit.</p>
         </div>
-        <Button onClick={() => handleSimulateDeposit(currency.name)}>I have deposited</Button>
+        <Button onClick={() => handleSimulateDeposit(currency.name)}>Simulate Successful Deposit</Button>
     </div>
   );
 
@@ -109,7 +112,7 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
         <DialogHeader>
           <DialogTitle>Deposit</DialogTitle>
           <DialogDescription>
-            Select a currency and send funds to the address below.
+            Select a currency and send funds to the address below. The button simulates a successful deposit for this demo.
           </DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="crypto" className="w-full">

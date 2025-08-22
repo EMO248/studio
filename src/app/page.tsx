@@ -170,7 +170,7 @@ export default function Home() {
     dispatch({ type: 'DEPOSIT', payload: { amount, method } });
     toast({
         title: "Deposit Successful",
-        description: `You have deposited ${amount.toFixed(2)}.`,
+        description: `Your balance has been updated with ${amount.toFixed(2)}.`,
     });
   }
 
@@ -186,7 +186,7 @@ export default function Home() {
     dispatch({ type: 'WITHDRAW', payload: {amount, method} });
     toast({
         title: "Withdrawal Request Submitted",
-        description: `Your request to withdraw ${amount.toFixed(2)} is being processed.`,
+        description: `Your request to withdraw ${amount.toFixed(2)} is now pending approval.`,
     });
   }
 
