@@ -21,6 +21,8 @@ let animationFrameId: number;
 export function GameView({ state, dispatch, toast }: GameViewProps) {
   const stateRef = useRef(state);
   stateRef.current = state;
+  
+  const isFetchingPrediction = useRef(false);
 
   const handleBet = () => {
     if (state.gameState === "IDLE") {
@@ -51,20 +53,27 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
     }
   }, [toast, dispatch]);
 
+  const fetchNextCrashPoint = useCallback(async () => {
+    if(isFetchingPrediction.current) return;
+    isFetchingPrediction.current = true;
+    try {
+      const prediction = await predictCrashPoint({ gameHistory: stateRef.current.history.join(", ") });
+      dispatch({ type: "SET_NEXT_CRASH_POINT", payload: prediction.crashPoint });
+    } catch (error) {
+      console.error("AI prediction failed, will use fallback for next game", error);
+    } finally {
+        isFetchingPrediction.current = false;
+    }
+  }, [dispatch]);
+
   // Game Loop
   useEffect(() => {
     if (state.gameState === "WAITING") {
       if (state.countdown <= 0.1) {
-        (async () => {
-            try {
-              const prediction = await predictCrashPoint({ gameHistory: state.history.join(", ") });
-              dispatch({ type: "START_GAME", payload: prediction.crashPoint });
-            } catch (error) {
-              console.error("AI prediction failed, using fallback", error);
-              const fallbackCrashPoint = parseFloat((Math.random() * 9 + 1.1).toFixed(2));
-              dispatch({ type: "START_GAME", payload: fallbackCrashPoint });
-            }
-        })();
+        const crashPoint = state.nextCrashPoint ?? parseFloat((Math.random() * 9 + 1.1).toFixed(2));
+        dispatch({ type: "START_GAME", payload: { crashPoint, nextCrashPoint: null } });
+        fetchNextCrashPoint();
+
       } else {
          const timer = setTimeout(() => {
             dispatch({ type: "TICK_COUNTDOWN" });
@@ -107,17 +116,17 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
       return () => clearTimeout(timer);
     }
     
-    if(state.gameState === "IDLE" && state.crashPoint !== null) {
-        const timer = setTimeout(() => {
-            if(stateRef.current.hasBet === false){
-                dispatch({ type: "PLACE_BET" });
-            }
-        }, 5000);
-        return () => clearTimeout(timer);
+    if(state.gameState === "IDLE") {
+        if(state.history.length > 0 && !state.nextCrashPoint && !isFetchingPrediction.current){
+             fetchNextCrashPoint();
+        }
     }
 
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [state.gameState, state.countdown, state.history, handleCashOut, toast, dispatch]);
+    return () => {
+        cancelAnimationFrame(animationFrameId);
+    }
+  }, [state.gameState, state.countdown, state.nextCrashPoint, fetchNextCrashPoint, handleCashOut, toast, dispatch, state.history.length]);
+
 
   return (
     <Card className="w-full max-w-6xl mx-auto bg-transparent border-0">

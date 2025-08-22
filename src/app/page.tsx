@@ -19,6 +19,7 @@ export interface State {
   countdown: number;
   hasBet: boolean;
   gameHash: string;
+  nextCrashPoint: number | null;
 }
 
 export type Action =
@@ -26,7 +27,8 @@ export type Action =
   | { type: "SET_AUTO_WITHDRAW"; payload: number }
   | { type: "PLACE_BET" }
   | { type: "CANCEL_BET" }
-  | { type: "START_GAME"; payload: number }
+  | { type: "START_GAME"; payload: { crashPoint: number, nextCrashPoint?: number | null } }
+  | { type: "SET_NEXT_CRASH_POINT"; payload: number }
   | { type: "UPDATE_MULTIPLIER"; payload: number }
   | { type: "CASH_OUT"; payload: number }
   | { type: "CRASH" }
@@ -46,6 +48,7 @@ export const initialState: State = {
   countdown: 5,
   hasBet: false,
   gameHash: "ab12cdef34...",
+  nextCrashPoint: null,
 };
 
 export function gameReducer(state: State, action: Action): State {
@@ -74,9 +77,12 @@ export function gameReducer(state: State, action: Action): State {
       return {
         ...state,
         gameState: "PLAYING",
-        crashPoint: action.payload,
+        crashPoint: action.payload.crashPoint,
+        nextCrashPoint: action.payload.nextCrashPoint !== undefined ? action.payload.nextCrashPoint : state.nextCrashPoint,
         multiplier: 1.0,
       };
+    case "SET_NEXT_CRASH_POINT":
+      return { ...state, nextCrashPoint: action.payload };
     case "UPDATE_MULTIPLIER":
       return { ...state, multiplier: action.payload };
     case "CASH_OUT":
