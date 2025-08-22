@@ -32,7 +32,8 @@ export type Action =
   | { type: "CRASH" }
   | { type: "RESET" }
   | { type: "TICK_COUNTDOWN" }
-  | { type: "DEPOSIT"; payload: number };
+  | { type: "DEPOSIT"; payload: number }
+  | { type: "WITHDRAW"; payload: number };
 
 export const initialState: State = {
   gameState: "IDLE",
@@ -104,6 +105,9 @@ export function gameReducer(state: State, action: Action): State {
        return { ...state, countdown: state.countdown - 0.1 };
     case "DEPOSIT":
       return { ...state, balance: state.balance + action.payload };
+    case "WITHDRAW":
+      if (state.balance < action.payload) return state;
+      return { ...state, balance: state.balance - action.payload };
     default:
       return state;
   }
@@ -121,9 +125,25 @@ export default function Home() {
     });
   }
 
+  const handleWithdraw = (amount: number) => {
+    if (amount > state.balance) {
+      toast({
+        title: "Withdrawal Failed",
+        description: "Insufficient balance.",
+        variant: "destructive",
+      });
+      return;
+    }
+    dispatch({ type: 'WITHDRAW', payload: amount });
+    toast({
+        title: "Withdrawal Successful",
+        description: `You have withdrawn ${amount.toFixed(2)}.`,
+    });
+  }
+
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground font-headline">
-      <Header balance={state.balance} onDeposit={handleDeposit} />
+      <Header balance={state.balance} onDeposit={handleDeposit} onWithdraw={handleWithdraw} />
       <main className="flex-1 container mx-auto py-8 px-4">
         <GameView state={state} dispatch={dispatch} toast={toast} />
       </main>
