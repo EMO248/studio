@@ -7,8 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { GameView } from "@/components/game/game-view";
-import { useToast } from "@/hooks/use-toast";
-import { gameReducer, initialState, State, Action } from "@/app/page";
+import { useToast } from "@/components/ui/use-toast";
+import { gameReducer, initialState } from "@/app/page";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 
@@ -124,8 +124,8 @@ export default function AdminPage() {
                                 <TableCell>{crashPoint.toFixed(2)}x</TableCell>
                                 <TableCell className="text-right">
                                      <Badge
-                                        variant={crashPoint < 2 ? "default" : crashPoint < 5 ? "secondary" : "destructive"}
-                                        className="text-xs font-semibold py-1 px-3"
+                                        variant={crashPoint < 2 ? "secondary" : crashPoint < 5 ? "default" : "destructive"}
+                                        className="text-xs font-semibold"
                                         >
                                         {crashPoint < 2 ? "Low" : crashPoint < 5 ? "Medium" : "High"}
                                     </Badge>
