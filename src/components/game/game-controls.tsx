@@ -4,7 +4,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Rocket, Wallet, Zap } from "lucide-react";
+import { Rocket, Wallet, Zap, XCircle } from "lucide-react";
 
 type GameState = "IDLE" | "WAITING" | "PLAYING" | "CRASHED";
 type GameMode = "DEMO" | "REAL";
@@ -21,6 +21,7 @@ interface GameControlsProps {
   onCashOut: () => void;
   onCancel: () => void;
   currentWinnings: number;
+  hasBet: boolean;
 }
 
 export function GameControls({
@@ -35,9 +36,9 @@ export function GameControls({
   onCashOut,
   onCancel,
   currentWinnings,
+  hasBet,
 }: GameControlsProps) {
-  const isBettingPhase = gameState === "IDLE";
-  const isWaiting = gameState === "WAITING";
+  const isBettingPhase = gameState === "IDLE" || gameState === "WAITING" || gameState === "CRASHED";
   const isPlaying = gameState === "PLAYING";
 
   const handleBetAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -56,31 +57,45 @@ export function GameControls({
 
   const renderButton = () => {
     if (isPlaying) {
+      if (hasBet) {
+        return (
+            <Button
+            className="w-full h-24 text-2xl font-bold bg-accent text-accent-foreground hover:bg-accent/90"
+            onClick={onCashOut}
+            >
+            <Zap className="mr-2" /> CASH OUT <br/> {currentWinnings.toFixed(2)}
+            </Button>
+        );
+      }
       return (
         <Button
-          className="w-full h-24 text-2xl font-bold bg-accent text-accent-foreground hover:bg-accent/90"
-          onClick={onCashOut}
+          className="w-full h-24 text-2xl font-bold"
+          disabled={true}
+          variant="secondary"
         >
-          <Zap className="mr-2" /> CASH OUT <br/> {currentWinnings.toFixed(2)}
+          WAIT FOR NEXT ROUND
         </Button>
       );
     }
-    if(isWaiting) {
+   
+    if(hasBet) {
        return (
         <Button
           className="w-full h-24 text-2xl font-bold"
           variant="destructive"
           onClick={onCancel}
+          disabled={isPlaying}
         >
-          CANCEL BET
+          <XCircle className="mr-2" /> CANCEL BET
         </Button>
       );
     }
+    
     return (
       <Button
         className="w-full h-24 text-2xl font-bold"
         onClick={onBet}
-        disabled={betAmount <= 0 || betAmount > balance}
+        disabled={betAmount <= 0 || betAmount > balance || isPlaying}
       >
         <Rocket className="mr-2" /> PLACE BET
       </Button>
@@ -98,16 +113,16 @@ export function GameControls({
               type="number"
               value={betAmount}
               onChange={handleBetAmountChange}
-              disabled={!isBettingPhase}
+              disabled={hasBet}
               className="pl-8"
             />
             <Wallet className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           </div>
           <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setBetAmount(10)} disabled={!isBettingPhase}>10</Button>
-              <Button variant="outline" size="sm" onClick={() => setBetAmount(50)} disabled={!isBettingPhase}>50</Button>
-              <Button variant="outline" size="sm" onClick={() => setBetAmount(100)} disabled={!isBettingPhase}>100</Button>
-              <Button variant="outline" size="sm" onClick={() => setBetAmount(balance)} disabled={!isBettingPhase}>Max</Button>
+              <Button variant="outline" size="sm" onClick={() => setBetAmount(10)} disabled={hasBet}>10</Button>
+              <Button variant="outline" size="sm" onClick={() => setBetAmount(50)} disabled={hasBet}>50</Button>
+              <Button variant="outline" size="sm" onClick={() => setBetAmount(100)} disabled={hasBet}>100</Button>
+              <Button variant="outline" size="sm" onClick={() => setBetAmount(balance)} disabled={hasBet}>Max</Button>
           </div>
         </div>
         <div className="space-y-2">
@@ -119,15 +134,15 @@ export function GameControls({
               step="0.1"
               value={autoWithdraw}
               onChange={handleAutoWithdrawChange}
-              disabled={!isBettingPhase}
+              disabled={hasBet}
                className="pl-8"
             />
              <Zap className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           </div>
            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setAutoWithdraw(2)} disabled={!isBettingPhase}>2x</Button>
-              <Button variant="outline" size="sm" onClick={() => setAutoWithdraw(5)} disabled={!isBettingPhase}>5x</Button>
-              <Button variant="outline" size="sm" onClick={() => setAutoWithdraw(10)} disabled={!isBettingPhase}>10x</Button>
+              <Button variant="outline" size="sm" onClick={() => setAutoWithdraw(2)} disabled={hasBet}>2x</Button>
+              <Button variant="outline" size="sm" onClick={() => setAutoWithdraw(5)} disabled={hasBet}>5x</Button>
+              <Button variant="outline" size="sm" onClick={() => setAutoWithdraw(10)} disabled={hasBet}>10x</Button>
           </div>
         </div>
       </div>

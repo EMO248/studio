@@ -57,8 +57,12 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
     if(isFetchingPrediction.current) return;
     isFetchingPrediction.current = true;
     try {
-      const prediction = await predictCrashPoint({ gameHistory: stateRef.current.history.join(", ") });
-      dispatch({ type: "SET_NEXT_CRASH_POINT", payload: prediction.crashPoint });
+      // Use a longer history for better prediction
+      const historyString = stateRef.current.history.slice(0, 10).join(", ");
+      const prediction = await predictCrashPoint({ gameHistory: historyString });
+      // Make sure crash point is a sensible number
+      const newCrashPoint = Math.max(1.01, prediction.crashPoint);
+      dispatch({ type: "SET_NEXT_CRASH_POINT", payload: newCrashPoint });
     } catch (error) {
       console.error("AI prediction failed, will use fallback for next game", error);
       // We don't set nextCrashPoint to null here, so it retries with the same logic.
@@ -72,11 +76,13 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
   useEffect(() => {
     let timer: NodeJS.Timeout;
 
+    // When the game resets to IDLE, immediately start the countdown for the next round
     if (state.gameState === "IDLE") {
-      // Pre-fetch the AI prediction for the next game when idle.
-      if (!state.nextCrashPoint && !isFetchingPrediction.current) {
-        fetchNextCrashPoint();
-      }
+        timer = setTimeout(() => {
+            if(stateRef.current.gameState === 'IDLE'){
+                 dispatch({ type: "START_COUNTDOWN" });
+            }
+        }, 100); // A small delay to allow UI to update
     }
 
     if (state.gameState === "WAITING") {
@@ -84,9 +90,11 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
         // Start game immediately with predicted point or a random fallback.
         const crashPoint = state.nextCrashPoint ?? parseFloat((Math.random() * 9 + 1.1).toFixed(2));
         dispatch({ type: "START_GAME", payload: { crashPoint } });
-        // Clear the used crash point and start fetching the next one.
+        
+        // Clear the used crash point and start fetching the next one in the background.
         dispatch({ type: "SET_NEXT_CRASH_POINT", payload: null });
         fetchNextCrashPoint();
+
       } else {
          timer = setTimeout(() => {
             dispatch({ type: "TICK_COUNTDOWN" });
@@ -98,7 +106,7 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
       const startTime = Date.now();
       const loop = () => {
         const elapsedTime = (Date.now() - startTime) / 1000;
-        const newMultiplier = Math.pow(1.06, elapsedTime);
+        const newMultiplier = 1 + 0.06 * elapsedTime + 0.01 * Math.pow(elapsedTime, 2);
         
         const currentState = stateRef.current;
         dispatch({ type: "UPDATE_MULTIPLIER", payload: newMultiplier });
@@ -124,6 +132,7 @@ export function GameView({ state, dispatch, toast }: GameViewProps) {
     }
 
     if (state.gameState === "CRASHED") {
+      // After a crash, wait 3 seconds then reset to IDLE, which will trigger the next round's countdown
       timer = setTimeout(() => dispatch({ type: "RESET" }), 3000);
     }
 

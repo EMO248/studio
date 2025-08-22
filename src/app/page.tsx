@@ -33,6 +33,7 @@ export type Action =
   | { type: "SET_AUTO_WITHDRAW"; payload: number }
   | { type: "PLACE_BET" }
   | { type: "CANCEL_BET" }
+  | { type: "START_COUNTDOWN" }
   | { type: "START_GAME"; payload: { crashPoint: number } }
   | { type: "SET_NEXT_CRASH_POINT"; payload: number | null }
   | { type: "UPDATE_MULTIPLIER"; payload: number }
@@ -77,26 +78,27 @@ export function gameReducer(state: State, action: Action): State {
       return { ...state, autoWithdraw: action.payload };
     case "PLACE_BET":
       if (activeBalance < state.betAmount) return state;
+      // No state change needed here, just mark that user has bet for the next round
       return {
         ...state,
-        gameState: "WAITING",
-        [updateBalanceKey]: activeBalance - state.betAmount,
         hasBet: true,
-        countdown: 5,
       };
     case "CANCEL_BET":
+        if(!state.hasBet) return state;
       return {
         ...state,
-        gameState: "IDLE",
-        [updateBalanceKey]: activeBalance + state.betAmount,
         hasBet: false
       };
+    case "START_COUNTDOWN":
+       return { ...state, gameState: "WAITING", countdown: 5 };
     case "START_GAME":
       return {
         ...state,
         gameState: "PLAYING",
         crashPoint: action.payload.crashPoint,
         multiplier: 1.0,
+        balance: (state.hasBet && state.gameMode === 'REAL') ? state.balance - state.betAmount : state.balance,
+        demoBalance: (state.hasBet && state.gameMode === 'DEMO') ? state.demoBalance - state.betAmount : state.demoBalance,
       };
     case "SET_NEXT_CRASH_POINT":
       return { ...state, nextCrashPoint: action.payload };
@@ -122,6 +124,7 @@ export function gameReducer(state: State, action: Action): State {
         gameState: "IDLE",
         multiplier: 1.0,
         crashPoint: null,
+        // hasBet is intentionally not reset here, bets are placed for the *next* round.
         gameHash: `${Math.random().toString(36).substring(2, 15)}...`,
       };
     case "TICK_COUNTDOWN":

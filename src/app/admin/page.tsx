@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useReducer, useState } from "react";
+import { useReducer, useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,6 +61,11 @@ export default function AdminPage() {
   const [manualCrashPoint, setManualCrashPoint] = useState<number | string>("");
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>(initialWithdrawals);
   const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const handleSetManualCrashPoint = () => {
     const point = parseFloat(manualCrashPoint as string);
@@ -100,6 +105,10 @@ export default function AdminPage() {
         default:
             return 'secondary';
     }
+  }
+
+  if (!isMounted) {
+      return null;
   }
 
   return (
