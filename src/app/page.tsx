@@ -31,7 +31,8 @@ export type Action =
   | { type: "CASH_OUT"; payload: number }
   | { type: "CRASH" }
   | { type: "RESET" }
-  | { type: "TICK_COUNTDOWN" };
+  | { type: "TICK_COUNTDOWN" }
+  | { type: "DEPOSIT"; payload: number };
 
 export const initialState: State = {
   gameState: "IDLE",
@@ -101,6 +102,8 @@ export function gameReducer(state: State, action: Action): State {
       };
     case "TICK_COUNTDOWN":
        return { ...state, countdown: state.countdown - 0.1 };
+    case "DEPOSIT":
+      return { ...state, balance: state.balance + action.payload };
     default:
       return state;
   }
@@ -110,9 +113,17 @@ export default function Home() {
   const [state, dispatch] = useReducer(gameReducer, initialState);
   const { toast } = useToast();
 
+  const handleDeposit = (amount: number) => {
+    dispatch({ type: 'DEPOSIT', payload: amount });
+    toast({
+        title: "Deposit Successful",
+        description: `You have deposited ${amount.toFixed(2)}.`,
+    });
+  }
+
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground font-headline">
-      <Header balance={state.balance} />
+      <Header balance={state.balance} onDeposit={handleDeposit} />
       <main className="flex-1 container mx-auto py-8 px-4">
         <GameView state={state} dispatch={dispatch} toast={toast} />
       </main>

@@ -3,8 +3,9 @@
 
 import { Bot, User, Wallet } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
+import { DepositDialog } from "./deposit"
 
-export function Header({ balance }: { balance: number }) {
+export function Header({ balance, onDeposit }: { balance: number, onDeposit: (amount: number) => void }) {
   return (
     <header className="container mx-auto px-4 py-4">
       <div className="flex justify-between items-center bg-card/30 backdrop-blur-sm p-4 rounded-xl border border-primary/20">
@@ -19,9 +20,7 @@ export function Header({ balance }: { balance: number }) {
             <p className="font-bold text-lg">{balance.toFixed(2)}</p>
             <p className="text-xs text-muted-foreground">Balance</p>
           </div>
-          <div className="flex items-center gap-2 p-2 rounded-full bg-secondary">
-             <Wallet className="h-5 w-5 text-primary" />
-          </div>
+          <DepositDialog onDeposit={onDeposit} />
           <Avatar>
             <AvatarImage src="https://placehold.co/100x100" alt="User" data-ai-hint="avatar person" />
             <AvatarFallback>
