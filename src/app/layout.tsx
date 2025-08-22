@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Sidebar } from '@/components/layout/sidebar';
 
 export const metadata: Metadata = {
-  title: 'BattingBot Bonanza',
+  title: 'Aviator No1 Bot',
   description: 'A futuristic batting game with AI-powered provably fair results.',
 };
 
