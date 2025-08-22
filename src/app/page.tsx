@@ -5,7 +5,7 @@ import { useReducer } from "react";
 import { GameView } from "@/components/game/game-view";
 import { Header } from "@/components/header";
 import { useToast } from "@/hooks/use-toast";
-import { UserTransactionHistory, UserTransaction } from "@/components/user-transaction-history";
+import { UserTransaction, UserTransactionHistory } from "@/components/user-transaction-history";
 
 type GameState = "IDLE" | "WAITING" | "PLAYING" | "CRASHED";
 type GameMode = "DEMO" | "REAL";
@@ -201,10 +201,10 @@ export default function Home() {
             dispatch({ type: 'RESET_DEMO_BALANCE' });
             toast({ title: "Demo Balance Reset", description: "Your demo balance has been reset to 1,000." });
         }}
+        transactions={state.transactions}
       />
       <main className="flex-1 container mx-auto py-8 px-4 space-y-8">
         <GameView state={state} dispatch={dispatch} toast={toast} />
-        <UserTransactionHistory transactions={state.transactions} />
       </main>
     </div>
   );

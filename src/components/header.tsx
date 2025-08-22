@@ -1,13 +1,15 @@
 
 "use client"
 
-import { Bot, User, Wallet, RefreshCcw } from "lucide-react"
+import { Bot, User, Wallet, RefreshCcw, History } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
 import { DepositDialog } from "./deposit"
 import { WithdrawDialog } from "./withdraw"
 import { Switch } from "./ui/switch"
 import { Label } from "./ui/label"
 import { Button } from "./ui/button"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "./ui/dialog"
+import { UserTransaction, UserTransactionHistory } from "./user-transaction-history"
 
 type GameMode = "DEMO" | "REAL";
 
@@ -18,9 +20,10 @@ interface HeaderProps {
   gameMode: GameMode;
   onToggleMode: () => void;
   onResetDemo: () => void;
+  transactions: UserTransaction[];
 }
 
-export function Header({ balance, onDeposit, onWithdraw, gameMode, onToggleMode, onResetDemo }: HeaderProps) {
+export function Header({ balance, onDeposit, onWithdraw, gameMode, onToggleMode, onResetDemo, transactions }: HeaderProps) {
   return (
     <header className="container mx-auto px-4 py-4">
       <div className="flex justify-between items-center bg-gray-800/50 backdrop-blur-sm p-4 rounded-xl border border-purple-500/20">
@@ -54,6 +57,20 @@ export function Header({ balance, onDeposit, onWithdraw, gameMode, onToggleMode,
               <WithdrawDialog balance={balance} onWithdraw={onWithdraw} />
             </>
            )}
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button variant="outline" size="icon" title="Transaction History">
+                        <History className="h-4 w-4" />
+                    </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-3xl">
+                    <DialogHeader>
+                        <DialogTitle>Transaction History</DialogTitle>
+                        <DialogDescription>Your recent deposits and withdrawals.</DialogDescription>
+                    </DialogHeader>
+                    <UserTransactionHistory transactions={transactions} />
+                </DialogContent>
+            </Dialog>
           <Avatar>
             <AvatarImage src="https://placehold.co/100x100" alt="User" data-ai-hint="avatar person" />
             <AvatarFallback>
