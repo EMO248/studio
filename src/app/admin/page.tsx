@@ -11,12 +11,33 @@ import { useToast } from "@/hooks/use-toast";
 import { gameReducer, initialState } from "@/app/page";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Users, Wallet, DollarSign } from "lucide-react";
+import { Users, Wallet, DollarSign, CheckCircle, XCircle, Clock } from "lucide-react";
+
+type WithdrawalStatus = "Pending" | "Approved" | "Rejected";
+
+type Withdrawal = {
+  id: number;
+  user: string;
+  amount: number;
+  address: string;
+  method: string;
+  date: Date;
+  status: WithdrawalStatus;
+};
+
+const initialWithdrawals: Withdrawal[] = [
+    { id: 1, user: 'user-123', amount: 50, address: '0xabc...', method: 'USDT (TRC20)', date: new Date(), status: 'Pending' },
+    { id: 2, user: 'user-456', amount: 25, address: 'Nagad: 017...', method: 'Nagad', date: new Date(Date.now() - 86400000), status: 'Approved' },
+    { id: 3, user: 'user-789', amount: 100, address: 'bc1q...', method: 'BTC', date: new Date(Date.now() - 172800000), status: 'Rejected' },
+    { id: 4, user: 'user-abc', amount: 15, address: 'UID: 12345', method: 'Binance UID', date: new Date(), status: 'Pending' },
+];
+
 
 export default function AdminPage() {
   const [state, dispatch] = useReducer(gameReducer, initialState);
   const { toast } = useToast();
   const [manualCrashPoint, setManualCrashPoint] = useState<number | string>("");
+  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>(initialWithdrawals);
 
   const handleSetManualCrashPoint = () => {
     const point = parseFloat(manualCrashPoint as string);
@@ -34,6 +55,14 @@ export default function AdminPage() {
         variant: "destructive",
       });
     }
+  };
+
+  const handleWithdrawalAction = (id: number, status: WithdrawalStatus) => {
+    setWithdrawals(withdrawals.map(w => w.id === id ? { ...w, status } : w));
+    toast({
+        title: `Request ${status}`,
+        description: `Withdrawal request #${id} has been ${status.toLowerCase()}.`
+    })
   };
 
   return (
@@ -172,6 +201,61 @@ export default function AdminPage() {
           </CardContent>
         </Card>
       </div>
+       <Card>
+        <CardHeader>
+          <CardTitle>Withdrawal Requests</CardTitle>
+          <CardDescription>Review and manage user withdrawal requests.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>User ID</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Method</TableHead>
+                  <TableHead>Address</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {withdrawals.map((w) => (
+                  <TableRow key={w.id}>
+                    <TableCell className="font-mono text-xs">{w.user}</TableCell>
+                    <TableCell>${w.amount.toFixed(2)}</TableCell>
+                    <TableCell>{w.method}</TableCell>
+                    <TableCell className="font-mono text-xs">{w.address}</TableCell>
+                    <TableCell>{w.date.toLocaleDateString()}</TableCell>
+                    <TableCell>
+                       <Badge
+                        variant={w.status === 'Approved' ? 'default' : w.status === 'Rejected' ? 'destructive' : 'secondary'}
+                        className="capitalize"
+                      >
+                        {w.status === 'Approved' && <CheckCircle className="mr-1 h-3 w-3" />}
+                        {w.status === 'Rejected' && <XCircle className="mr-1 h-3 w-3" />}
+                        {w.status === 'Pending' && <Clock className="mr-1 h-3 w-3" />}
+                        {w.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {w.status === 'Pending' ? (
+                        <div className="flex gap-2 justify-end">
+                          <Button variant="outline" size="sm" onClick={() => handleWithdrawalAction(w.id, 'Approved')}>Approve</Button>
+                          <Button variant="destructive" size="sm" onClick={() => handleWithdrawalAction(w.id, 'Rejected')}>Reject</Button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Handled</span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
