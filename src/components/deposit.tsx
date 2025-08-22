@@ -35,7 +35,6 @@ const currencies = [
 
 export function DepositDialog({ onDeposit }: DepositDialogProps) {
   const [open, setOpen] = useState(false);
-  const [depositAmount, setDepositAmount] = useState(1);
   const { toast } = useToast();
 
   const handleCopy = (address: string) => {
@@ -45,11 +44,6 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
       description: "Deposit address copied to clipboard.",
     });
   };
-
-  const handleDeposit = () => {
-    onDeposit(depositAmount);
-    setOpen(false);
-  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -91,6 +85,7 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
                    <p>Maximum Deposit: No limit</p>
                    <p>Please send only {currency.name} to this address.</p>
                </div>
+                <Button onClick={() => onDeposit(1)}>I have deposited</Button>
              </div>
            </TabsContent>
           ))}
@@ -119,6 +114,7 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
                                 <p>Maximum Deposit: No limit</p>
                                 <p>Please send only {currency.name} to this address.</p>
                             </div>
+                           <Button onClick={() => onDeposit(1)}>I have deposited</Button>
                         </div>
                         </TabsContent>
                     ))}
