@@ -1,7 +1,7 @@
 
 "use client"
 
-import { Bot, User, Wallet, RefreshCcw, History } from "lucide-react"
+import { Bot, User, Wallet, RefreshCcw, History, Gift } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
 import { DepositDialog } from "./deposit"
 import { WithdrawDialog } from "./withdraw"
@@ -10,6 +10,7 @@ import { Label } from "./ui/label"
 import { Button } from "./ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "./ui/dialog"
 import { UserTransaction, UserTransactionHistory } from "./user-transaction-history"
+import { ReferralDialog } from "./referral-dialog"
 
 type GameMode = "DEMO" | "REAL";
 
@@ -71,12 +72,25 @@ export function Header({ balance, onDeposit, onWithdraw, gameMode, onToggleMode,
                     <UserTransactionHistory transactions={transactions} />
                 </DialogContent>
             </Dialog>
-          <Avatar>
-            <AvatarImage src="https://placehold.co/100x100" alt="User" data-ai-hint="avatar person" />
-            <AvatarFallback>
-              <User />
-            </AvatarFallback>
-          </Avatar>
+            <ReferralDialog />
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Avatar className="cursor-pointer">
+                        <AvatarImage src="https://placehold.co/100x100" alt="User" data-ai-hint="avatar person" />
+                        <AvatarFallback>
+                        <User />
+                        </AvatarFallback>
+                    </Avatar>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>My Account</DialogTitle>
+                        <DialogDescription>View your account details and referral information.</DialogDescription>
+                    </DialogHeader>
+                    {/* In a real app, more user details would go here */}
+                     <ReferralDialog isTrigger={false}/>
+                </DialogContent>
+            </Dialog>
         </div>
       </div>
     </header>
