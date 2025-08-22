@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Copy, Landmark } from "lucide-react";
+import { Copy, Landmark, CreditCard } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 
@@ -23,7 +23,7 @@ interface DepositDialogProps {
   onDeposit: (amount: number) => void;
 }
 
-const currencies = [
+const cryptoCurrencies = [
   { name: 'USDT (TRC20)', address: 'TXYZ...ABCD', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg' },
   { name: 'USDT (BEP20)', address: '0xABCD...WXYZ', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg' },
   { name: 'USDT (ERC20)', address: '0x1234...ABCD', qr: 'https://placehold.co/200x200.png', icon: '/crypto/usdt.svg' },
@@ -31,6 +31,12 @@ const currencies = [
   { name: 'BTC', address: 'bc1q...', qr: 'https://placehold.co/200x200.png', icon: '/crypto/btc.svg' },
   { name: 'TRX', address: 'TRX_ADDRESS_HERE', qr: 'https://placehold.co/200x200.png', icon: '/crypto/trx.svg' },
   { name: 'BNB', address: 'bnb1...', qr: 'https://placehold.co/200x200.png', icon: '/crypto/bnb.svg' },
+];
+
+const otherCurrencies = [
+    { name: 'Binance UID', address: 'Your Binance UID', qr: 'https://placehold.co/200x200.png', icon: '/crypto/bnb.svg' },
+    { name: 'Nagad', address: 'Your Nagad Number', qr: 'https://placehold.co/200x200.png', icon: null },
+    { name: 'Bkash', address: 'Your Bkash Number', qr: 'https://placehold.co/200x200.png', icon: null },
 ];
 
 export function DepositDialog({ onDeposit }: DepositDialogProps) {
@@ -50,6 +56,47 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
     setOpen(false);
   }
 
+  const renderCryptoContent = (currency: { name: string; address: string; qr: string; icon: string | null; }) => (
+    <div className="space-y-4 text-center">
+        <div className="mx-auto" data-ai-hint="qr code">
+            <Image src={currency.qr} alt={`${currency.name} QR Code`} width={160} height={160} className="rounded-lg" />
+        </div>
+        <div>
+            <Label htmlFor="deposit-address" className="sr-only">Deposit Address</Label>
+            <div className="relative">
+                <Input id="deposit-address" value={currency.address} readOnly className="pr-10 text-center font-mono text-sm" />
+                <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8" onClick={() => handleCopy(currency.address)}>
+                    <Copy className="h-4 w-4" />
+                </Button>
+            </div>
+        </div>
+        <div className="text-xs text-muted-foreground space-y-1">
+            <p>Minimum Deposit: 1 USDT</p>
+            <p>Maximum Deposit: No limit</p>
+            <p>Please send only {currency.name} to this address.</p>
+        </div>
+        <Button onClick={handleSimulateDeposit}>I have deposited</Button>
+    </div>
+  );
+
+  const renderOtherContent = (currency: { name: string; address: string; icon: string | null; }) => (
+     <div className="space-y-4 text-center">
+        <div className="flex items-center justify-center gap-2 font-bold text-lg">
+            {currency.icon ? <Image src={currency.icon} width={24} height={24} alt={currency.name}/> : <CreditCard/>}
+            <span>{currency.name}</span>
+        </div>
+        <div className="bg-muted p-4 rounded-lg">
+            <p className="font-mono text-lg">{currency.address}</p>
+        </div>
+        <div className="text-xs text-muted-foreground space-y-1">
+            <p>Minimum Deposit: 1 USDT</p>
+            <p>Maximum Deposit: No limit</p>
+            <p>Please contact support after making a deposit.</p>
+        </div>
+        <Button onClick={handleSimulateDeposit}>I have deposited</Button>
+    </div>
+  );
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -65,62 +112,44 @@ export function DepositDialog({ onDeposit }: DepositDialogProps) {
             Select a currency and send funds to the address below.
           </DialogDescription>
         </DialogHeader>
-        <Tabs defaultValue="USDT (TRC20)" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
-            {currencies.slice(0, 3).map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name.replace('USDT ', '')}</TabsTrigger>)}
-            <TabsTrigger value="Other" className="text-xs px-1">Other</TabsTrigger>
-          </TabsList>
-          {currencies.map((currency) => (
-             <TabsContent key={currency.name} value={currency.name} className="mt-4">
-             <div className="space-y-4 text-center">
-               <div className="mx-auto" data-ai-hint="qr code">
-                 <Image src={currency.qr} alt={`${currency.name} QR Code`} width={160} height={160} className="rounded-lg" />
-               </div>
-               <div>
-                  <Label htmlFor="deposit-address" className="sr-only">Deposit Address</Label>
-                  <div className="relative">
-                      <Input id="deposit-address" value={currency.address} readOnly className="pr-10 text-center font-mono text-sm" />
-                      <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8" onClick={() => handleCopy(currency.address)}>
-                          <Copy className="h-4 w-4" />
-                      </Button>
-                  </div>
-               </div>
-               <div className="text-xs text-muted-foreground space-y-1">
-                   <p>Minimum Deposit: 1 USDT</p>
-                   <p>Maximum Deposit: No limit</p>
-                   <p>Please send only {currency.name} to this address.</p>
-               </div>
-                <Button onClick={handleSimulateDeposit}>I have deposited</Button>
-             </div>
-           </TabsContent>
-          ))}
-            <TabsContent value="Other" className="mt-4">
-                <Tabs defaultValue="TON" className="w-full">
-                    <TabsList className="grid w-full grid-cols-4">
-                        {currencies.slice(3).map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
+        <Tabs defaultValue="crypto" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="crypto">Crypto</TabsTrigger>
+                <TabsTrigger value="other">Other</TabsTrigger>
+            </TabsList>
+            <TabsContent value="crypto">
+                <Tabs defaultValue="USDT (TRC20)" className="w-full">
+                <TabsList className="grid w-full grid-cols-4">
+                    {cryptoCurrencies.slice(0, 3).map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name.replace('USDT ', '')}</TabsTrigger>)}
+                    <TabsTrigger value="OtherCrypto" className="text-xs px-1">More</TabsTrigger>
+                </TabsList>
+                {cryptoCurrencies.map((currency) => (
+                    <TabsContent key={currency.name} value={currency.name} className="mt-4">
+                        {renderCryptoContent(currency)}
+                   </TabsContent>
+                ))}
+                    <TabsContent value="OtherCrypto" className="mt-4">
+                        <Tabs defaultValue="TON" className="w-full">
+                            <TabsList className="grid w-full grid-cols-4">
+                                {cryptoCurrencies.slice(3).map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
+                            </TabsList>
+                            {cryptoCurrencies.slice(3).map((currency) => (
+                                <TabsContent key={currency.name} value={currency.name} className="mt-4">
+                                    {renderCryptoContent(currency)}
+                                </TabsContent>
+                            ))}
+                        </Tabs>
+                    </TabsContent>
+                </Tabs>
+            </TabsContent>
+            <TabsContent value="other">
+                <Tabs defaultValue="Binance UID" className="w-full">
+                    <TabsList className="grid w-full grid-cols-3">
+                      {otherCurrencies.map((c) => <TabsTrigger key={c.name} value={c.name} className="text-xs px-1">{c.name}</TabsTrigger>)}
                     </TabsList>
-                    {currencies.slice(3).map((currency) => (
+                    {otherCurrencies.map((currency) => (
                         <TabsContent key={currency.name} value={currency.name} className="mt-4">
-                        <div className="space-y-4 text-center">
-                            <div className="mx-auto" data-ai-hint="qr code">
-                            <Image src={currency.qr} alt={`${currency.name} QR Code`} width={160} height={160} className="rounded-lg" />
-                            </div>
-                            <div>
-                                <Label htmlFor="deposit-address-other" className="sr-only">Deposit Address</Label>
-                                <div className="relative">
-                                    <Input id="deposit-address-other" value={currency.address} readOnly className="pr-10 text-center font-mono text-sm" />
-                                    <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8" onClick={() => handleCopy(currency.address)}>
-                                        <Copy className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                            </div>
-                             <div className="text-xs text-muted-foreground space-y-1">
-                                <p>Minimum Deposit: 1 USDT equivalent</p>
-                                <p>Maximum Deposit: No limit</p>
-                                <p>Please send only {currency.name} to this address.</p>
-                            </div>
-                           <Button onClick={handleSimulateDeposit}>I have deposited</Button>
-                        </div>
+                            {renderOtherContent(currency)}
                         </TabsContent>
                     ))}
                 </Tabs>
